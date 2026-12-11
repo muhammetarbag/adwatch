@@ -157,3 +157,11 @@ def test_sources_do_not_erase_each_other(tmp_path: Path, capsys) -> None:
 
     assert len(store.all_directives()) == 4
     assert store.origin_counts() == {"easa": 3, "faa": 1}
+
+
+def test_serve_refuses_an_empty_mirror(tmp_path: Path, capsys) -> None:
+    """No mirror, no page: the message says which command builds one."""
+    assert main(["serve", "--db", str(tmp_path / "empty.db")]) == 1
+    captured = capsys.readouterr()
+    assert "the mirror is empty" in captured.err
+    assert "adwatch update" in captured.err

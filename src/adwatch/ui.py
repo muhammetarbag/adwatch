@@ -1,0 +1,756 @@
+"""The register, as one HTML document.
+
+Inline CSS and JS on purpose: the package ships no front-end build, no webfonts
+and no CDN, so the surface works on a laptop with the network unplugged.
+"""
+
+from __future__ import annotations
+
+PAGE = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>adwatch — airworthiness register</title>
+<style>
+:root {
+  --paper:#FBF9F5; --surface:#FFFFFF; --sunken:#F4F1EA;
+  --ink:#17191B; --ink-2:#575A57; --ink-3:#7A7C77;
+  --rule:#DCD7CC; --rule-strong:#B9B3A6;
+  --stamp:#1F5C57; --stamp-soft:#E4EDEB;
+  --signal:#8F4A0C; --signal-bg:#F6E9DA;
+  --hover:#F7F4EE; --focus:#1F5C57;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --rail: 264px; --drawer: 460px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:#131517; --surface:#191C1E; --sunken:#101214;
+    --ink:#E9E6DE; --ink-2:#A5A29A; --ink-3:#8C8A82;
+    --rule:#2C3033; --rule-strong:#454A4E;
+    --stamp:#59B3AC; --stamp-soft:#1B2C2B;
+    --signal:#D8913F; --signal-bg:#2A2113;
+    --hover:#1F2325; --focus:#59B3AC;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#131517; --surface:#191C1E; --sunken:#101214;
+  --ink:#E9E6DE; --ink-2:#A5A29A; --ink-3:#8C8A82;
+  --rule:#2C3033; --rule-strong:#454A4E;
+  --stamp:#59B3AC; --stamp-soft:#1B2C2B;
+  --signal:#D8913F; --signal-bg:#2A2113;
+  --hover:#1F2325; --focus:#59B3AC;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 0.875rem/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  overflow: hidden;
+}
+::selection { background: color-mix(in srgb, var(--stamp) 20%, transparent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+a { color: var(--stamp); text-underline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 6px; border: 3px solid var(--surface); }
+
+/* title block */
+header {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.wordmark { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.wordmark span { color: var(--ink-3); font-weight: 400; margin-left: 8px; font-size: 0.75rem; letter-spacing: 0; }
+.mirror { margin: 0 0 0 auto; display: flex; align-items: baseline; gap: 14px; font-family: var(--mono); font-size: 0.75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mirror b { font-weight: 500; color: var(--ink); }
+.mirror .split { color: var(--ink-3); }
+.icon-button {
+  font: inherit; font-size: 0.75rem; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 3px; padding: 5px 9px; cursor: pointer;
+  transition: background 90ms ease, color 90ms ease, border-color 90ms ease;
+}
+.icon-button:hover { background: var(--hover); color: var(--ink); }
+
+/* shell */
+main { grid-row: 2; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr) 0; min-height: 0; }
+main[data-detail="true"] { grid-template-columns: var(--rail) minmax(0, 1fr) var(--drawer); }
+
+/* rail */
+.rail {
+  background: var(--sunken);
+  border-right: 1px solid var(--rule);
+  padding: 16px 14px 24px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > label, .chips > legend {
+  font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 500; padding: 0;
+}
+input[type="text"], input[type="date"], input[type="search"] {
+  font: 0.8125rem/1 var(--sans);
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule-strong); border-radius: 3px;
+  height: 32px; padding: 0 8px; width: 100%;
+  caret-color: var(--stamp);
+}
+input[type="date"] { font-family: var(--mono); }
+input::placeholder { color: var(--ink-3); }
+input:hover { border-color: var(--ink-3); }
+input:focus { border-color: var(--stamp); outline: 2px solid var(--focus); outline-offset: 1px; }
+.chips { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; }
+.chips { flex-wrap: wrap; }
+.chips button {
+  font: 0.75rem/1 var(--mono); color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 3px; padding: 6px 9px; cursor: pointer;
+  transition: background 90ms ease, color 90ms ease, border-color 90ms ease;
+}
+.chips button:hover { background: var(--hover); color: var(--ink); }
+.chips button[aria-pressed="true"] { background: var(--stamp-soft); border-color: var(--stamp); color: var(--stamp); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--ink-2); }
+.check input { accent-color: var(--stamp); width: 14px; height: 14px; }
+.rail details { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.rail details > summary { display: none; }
+.rail footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 0.75rem; color: var(--ink-3); line-height: 1.5; }
+.rail .hint { font-family: var(--mono); font-size: 0.6875rem; }
+
+/* register */
+.register { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+.toolbar {
+  display: flex; align-items: baseline; gap: 16px;
+  padding: 12px 16px; border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+.count { margin: 0; font-size: 0.8125rem; color: var(--ink-2); }
+.count b { color: var(--ink); font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.count .summary { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3); padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--rule); }
+.legend { margin: 0 0 0 auto; display: flex; gap: 20px; font-size: 0.75rem; color: var(--ink-3); }
+.legend b { font-family: var(--mono); color: var(--ink-2); font-weight: 500; }
+
+.tablewrap { overflow: auto; min-height: 0; flex: 1; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+thead th:nth-child(1) { width: 132px; }
+thead th:nth-child(2) { width: 34px; }
+thead th:nth-child(3) { width: 56px; }
+thead th:nth-child(4) { width: 104px; }
+thead th:nth-child(5) { width: 150px; }
+thead th:nth-child(6) { width: 210px; }
+thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--sunken);
+  font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink-3); text-align: left; padding: 8px 10px;
+  border-bottom: 1px solid var(--rule-strong);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 0 10px; height: 34px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.8125rem; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+tbody tr { cursor: pointer; transition: background 90ms ease; }
+tbody tr:hover { background: var(--hover); }
+tbody tr[aria-selected="true"] { background: var(--stamp-soft); }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.7813rem; }
+td.mark { text-align: center; font-family: var(--mono); color: var(--ink-2); }
+td.cls { font-size: 0.75rem; color: var(--ink-2); letter-spacing: 0.02em; }
+td.date { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; color: var(--ink-2); }
+td.holder { color: var(--ink-2); }
+td.subject { color: var(--ink); }
+.due {
+  display: inline-block; margin-left: 6px; padding: 1px 5px;
+  font: 0.6875rem/1.4 var(--mono); border-radius: 2px;
+  background: var(--signal-bg); color: var(--signal);
+}
+.skeleton td { color: transparent; }
+.skeleton .bar { display: block; height: 9px; border-radius: 2px; background: var(--rule); opacity: 0.55; }
+
+.status { padding: 28px 16px; color: var(--ink-2); font-size: 0.8125rem; max-width: 62ch; }
+#status[data-kind="teach"] { min-height: 52vh; display: flex; flex-direction: column; justify-content: center; padding-left: 40px; }
+.status h2 { margin: 0 0 6px; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.status p { margin: 0 0 10px; }
+.status code { font-family: var(--mono); font-size: 0.7813rem; background: var(--sunken); padding: 2px 5px; border-radius: 2px; }
+.examples { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.examples button {
+  font: 0.7813rem/1 var(--mono); color: var(--stamp);
+  background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 3px; padding: 6px 9px; cursor: pointer;
+}
+.examples button:hover { background: var(--stamp-soft); border-color: var(--stamp); }
+.more { padding: 14px 16px; border-top: 1px solid var(--rule); }
+.more button {
+  font: 0.7813rem/1 var(--sans); color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 3px; padding: 7px 11px; cursor: pointer;
+}
+.more button:hover { background: var(--hover); color: var(--ink); }
+
+/* detail panel: a column of the shell, not an overlay, so the list stays readable */
+.drawer {
+  grid-column: 3;
+  min-width: 0; height: 100%; min-height: 0; overflow: hidden;
+  background: var(--surface); border-left: 1px solid var(--rule);
+  display: flex; flex-direction: column;
+  transform: translateX(6px);
+  transition: transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+main[data-detail="true"] .drawer { transform: none; }
+.drawer > * { min-width: var(--drawer); }
+.drawer header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px; border-bottom: 1px solid var(--rule); background: var(--surface);
+}
+.drawer .number { font-family: var(--mono); font-size: 0.875rem; font-weight: 500; }
+.drawer .class-tag { font-size: 0.6875rem; letter-spacing: 0.04em; color: var(--ink-2); border: 1px solid var(--rule-strong); border-radius: 2px; padding: 2px 5px; }
+.drawer .close { margin-left: auto; }
+.drawer .body { overflow-y: auto; flex: 1; padding: 4px 16px 24px; }
+main:not([data-detail="true"]) .drawer { visibility: hidden; }
+.drawer h3 { margin: 18px 0 4px; font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
+.drawer dl { display: grid; grid-template-columns: 88px 1fr; gap: 8px 12px; margin: 16px 0 0; font-size: 0.8125rem; }
+.drawer dt { color: var(--ink-3); font-size: 0.75rem; padding-top: 1px; }
+.drawer dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.drawer dd.mono { font-family: var(--mono); font-size: 0.7813rem; }
+.drawer .chips { gap: 4px; }
+.drawer .chips .more-models {
+  font: 0.6875rem/1.5 var(--sans); color: var(--stamp); cursor: pointer;
+  background: transparent; border: 1px dashed var(--rule-strong); border-radius: 2px; padding: 1px 6px;
+}
+.drawer .chips span {
+  font: 0.6875rem/1.5 var(--mono); color: var(--ink-2);
+  border: 1px solid var(--rule); border-radius: 2px; padding: 1px 5px;
+}
+.drawer .docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.drawer .docs a { font-size: 0.7813rem; word-break: break-all; }
+.caveat { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 0.75rem; color: var(--ink-3); line-height: 1.5; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (min-width: 1181px) {
+  /* the record is open: give its subject the room the list does not need */
+  main[data-detail="true"] thead th:nth-child(4),
+  main[data-detail="true"] tbody td:nth-child(4),
+  main[data-detail="true"] thead th:nth-child(6),
+  main[data-detail="true"] tbody td:nth-child(6) { display: none; }
+}
+@media (max-width: 1120px) { :root { --rail: 232px; } thead th:nth-child(6), tbody td:nth-child(6) { display: none; } }
+@media (max-width: 940px) {
+  thead th:nth-child(4), tbody td:nth-child(4) { display: none; }
+  .legend { display: none; }
+}
+@media (max-width: 1180px) {
+  /* too narrow for a side-by-side master/detail: the record gets the register */
+  main[data-detail="true"] { grid-template-columns: var(--rail) minmax(0, 1fr) 0; }
+  .drawer {
+    position: fixed; top: 56px; right: 0; bottom: 0; left: var(--rail); width: auto;
+    border-left: 1px solid var(--rule);
+    z-index: 5;
+  }
+  main[data-detail="true"] .drawer { visibility: visible; }
+  .drawer > * { min-width: 0; }
+}
+@media (max-width: 860px) {
+  /* one column, and the page scrolls instead of two nested scroll areas */
+  body { display: block; height: auto; overflow: auto; }
+  header { position: sticky; top: 0; z-index: 10; flex-wrap: wrap; height: auto; min-height: 56px; padding: 10px 16px; gap: 10px; }
+  .mirror { order: 3; width: 100%; margin: 0; flex-wrap: wrap; gap: 10px; }
+  main { display: block; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible; padding: 4px 14px 16px; }
+  .rail details { flex: 0 0 auto; gap: 12px; }
+  .rail details > summary {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2);
+    padding: 12px 0; cursor: pointer; list-style: none;
+  }
+  .rail details > summary::-webkit-details-marker { display: none; }
+  .rail details > summary::after { content: "show"; font-size: 0.6875rem; color: var(--stamp); text-transform: none; letter-spacing: 0; }
+  .rail details[open] > summary::after { content: "hide"; }
+  .rail details[open] > summary { border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
+  .register { min-height: 70vh; }
+  .tablewrap { overflow-x: auto; }
+  .drawer { left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wordmark">adwatch<span>airworthiness register</span></div>
+  <dl class="mirror" id="mirror" aria-live="polite"></dl>
+  <button class="icon-button" id="theme" type="button">dark</button>
+</header>
+
+<main>
+  <aside class="rail">
+    <details id="rail-disclosure" open>
+    <summary>Filters</summary>
+    <form id="filters" autocomplete="off">
+      <div class="field" style="margin-bottom:14px">
+        <label for="model">Type designation</label>
+        <input id="model" name="model" type="text" placeholder="A320-214" spellcheck="false" inputmode="text">
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label for="holder">Approval holder</label>
+        <input id="holder" name="holder" type="text" placeholder="AIRBUS" spellcheck="false">
+      </div>
+      <fieldset class="chips" id="classes" style="margin-bottom:14px">
+        <legend style="width:100%;margin-bottom:6px">Class</legend>
+        <button type="button" data-class="AD" aria-pressed="false">AD</button>
+        <button type="button" data-class="EAD" aria-pressed="false">EAD</button>
+        <button type="button" data-class="ADR" aria-pressed="false">ADR</button>
+        <button type="button" data-class="PAD" aria-pressed="false">PAD</button>
+      </fieldset>
+      <div class="field" style="margin-bottom:10px">
+        <label for="since">Issued since</label>
+        <input id="since" name="since" type="date">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="due_before">Effective by</label>
+        <input id="due_before" name="due_before" type="date">
+      </div>
+      <label class="check" style="margin-bottom:16px">
+        <input id="exact" name="exact" type="checkbox">
+        Exact type only
+      </label>
+      <button class="icon-button" type="reset">Reset filters</button>
+    </form>
+    <footer>
+      Model-level match only. Each row points at the publication; confirming serial
+      number, mod state and embodiment is the reader's job.
+      <br><br>
+      <span class="hint">/</span> to search · <span class="hint">t</span> to switch theme
+    </footer>
+    </details>
+  </aside>
+
+  <section class="register">
+    <div class="toolbar">
+      <p class="count" id="count" aria-live="polite"></p>
+      <p class="legend"><span><b>=</b> published for this type</span> <span><b>~</b> family that covers it</span></p>
+    </div>
+    <div class="tablewrap" id="tablewrap">
+      <table id="register">
+        <caption>Airworthiness directives matching the current query, newest issue date first.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Publication</th>
+            <th scope="col"><span class="sr-only">Match</span></th>
+            <th scope="col">Class</th>
+            <th scope="col">Issued</th>
+            <th scope="col">Effective</th>
+            <th scope="col">Holder</th>
+            <th scope="col">Subject</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="more" id="more" hidden><button type="button" id="more-button">Load 50 more</button></div>
+    </div>
+  </section>
+
+<aside class="drawer" id="drawer" data-open="false" aria-hidden="true" aria-label="Directive detail">
+  <header>
+    <span class="number" id="d-number"></span>
+    <span class="class-tag" id="d-class"></span>
+    <button class="icon-button close" type="button" id="d-close">Close</button>
+  </header>
+  <div class="body">
+    <h3 id="d-subject"></h3>
+    <dl>
+      <dt>Holder</dt><dd id="d-holder"></dd>
+      <dt>Issued</dt><dd class="mono" id="d-issued"></dd>
+      <dt>Effective</dt><dd class="mono" id="d-effective"></dd>
+      <dt>Match</dt><dd class="mono" id="d-match"></dd>
+    </dl>
+    <h4 class="rail-heading" style="margin:18px 0 6px;font-size:0.6875rem;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-3)">Designations</h4>
+    <div class="chips" id="d-models"></div>
+    <h4 style="margin:18px 0 6px;font-size:0.6875rem;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-3)">Documents</h4>
+    <ul class="docs" id="d-docs"></ul>
+    <p class="caveat">Model-level match. This row says the publication is written for the
+    type; it does not say the aircraft conforms. Verify serial number, mod state and
+    embodiment against the published directive before acting on it.</p>
+  </div>
+</aside>
+</main>
+
+<script>
+const fmt = new Intl.NumberFormat("en-US");
+const $ = (id) => document.getElementById(id);
+const rowsEl = $("rows"), statusEl = $("status"), countEl = $("count"), moreEl = $("more");
+const state = { classes: new Set(), offset: 0, total: 0, model: "", open: null, inflight: null, mirror: 0 };
+
+/* theme: follow the system until the reader chooses */
+const root = document.documentElement;
+const saved = localStorage.getItem("adwatch-theme");
+const applyTheme = (mode) => {
+  root.dataset.theme = mode;
+  $("theme").textContent = mode === "dark" ? "light" : "dark";
+  $("theme").setAttribute("aria-label", "Switch to " + (mode === "dark" ? "light" : "dark") + " theme");
+};
+applyTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("theme").addEventListener("click", () => {
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("adwatch-theme", next);
+  applyTheme(next);
+});
+
+/* mirror title block */
+async function loadStats() {
+  const data = await api("/api/stats");
+  const parts = [
+    "<span><b>" + fmt.format(data.directives) + "</b> directives</span>",
+  ];
+  const origins = Object.entries(data.origins || {});
+  if (origins.length) {
+    parts.push('<span class="split">' + origins.map(([k, v]) => k + " " + fmt.format(v)).join(" · ") + "</span>");
+  }
+  if (data.synced_at) {
+    parts.push("<span>synced " + data.synced_at.slice(0, 10) + "</span>");
+  }
+  state.mirror = data.directives;
+  $("mirror").innerHTML = parts.join("");
+  const pending = document.getElementById("mirror-count");
+  if (pending) pending.textContent = fmt.format(data.directives);
+  if (!data.directives) {
+    showStatus("mirror-empty");
+  }
+}
+
+async function api(path, signal) {
+  const response = await fetch(path, { signal });
+  const body = await response.json().catch(() => ({ error: response.statusText }));
+  if (!response.ok) throw new Error(body.error || response.statusText);
+  return body;
+}
+
+function queryString(offset) {
+  const p = new URLSearchParams();
+  if ($("model").value.trim()) p.set("model", $("model").value.trim());
+  if ($("holder").value.trim()) p.set("holder", $("holder").value.trim());
+  if (state.classes.size) p.set("class", [...state.classes].join(","));
+  if ($("since").value) p.set("since", $("since").value);
+  if ($("due_before").value) p.set("due_before", $("due_before").value);
+  if ($("exact").checked) p.set("exact", "1");
+  p.set("limit", "50");
+  p.set("offset", String(offset));
+  return p.toString();
+}
+
+const today = new Date(); today.setHours(0, 0, 0, 0);
+function dueChip(iso) {
+  if (!iso) return null;
+  const days = Math.round((new Date(iso + "T00:00:00") - today) / 86400000);
+  if (days < 0 || days > 30) return null;
+  const span = document.createElement("span");
+  span.className = "due";
+  span.textContent = days === 0 ? "today" : days + " d";
+  span.title = "Effective " + iso;
+  return span;
+}
+
+function rowFor(d) {
+  const tr = document.createElement("tr");
+  tr.tabIndex = 0;
+  tr.dataset.key = d.class_number;
+  tr.setAttribute("role", "row");
+  const cells = [
+    ["num", d.class_number],
+    ["mark", d.match === "exact" ? "=" : d.match === "family" ? "~" : ""],
+    ["cls", d.class],
+    ["date", d.issue_date || "—"],
+    ["date", d.effective_date || "—"],
+    ["holder", d.holder],
+    ["subject", d.subject],
+  ];
+  cells.forEach(([cls, text], index) => {
+    const td = document.createElement("td");
+    td.className = cls;
+    td.textContent = text;
+    td.title = text;
+    tr.append(td);
+    if (index === 4) {
+      const chip = dueChip(d.effective_date);
+      if (chip) td.append(chip);
+    }
+  });
+  const open = () => openDirective(d.class_number);
+  tr.addEventListener("click", open);
+  tr.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
+    if (event.key === "ArrowDown") { event.preventDefault(); tr.nextElementSibling?.focus(); }
+    if (event.key === "ArrowUp") { event.preventDefault(); tr.previousElementSibling?.focus(); }
+  });
+  return tr;
+}
+
+function skeleton(count) {
+  rowsEl.replaceChildren();
+  for (let i = 0; i < count; i++) {
+    const tr = document.createElement("tr");
+    tr.className = "skeleton";
+    for (let c = 0; c < 7; c++) {
+      const td = document.createElement("td");
+      const bar = document.createElement("span");
+      bar.className = "bar";
+      bar.style.width = (c === 6 ? 60 : 40 + ((c * 13) % 40)) + "%";
+      td.append(bar);
+      tr.append(td);
+    }
+    rowsEl.append(tr);
+  }
+}
+
+function showStatus(kind, data) {
+  statusEl.replaceChildren();
+  statusEl.dataset.kind = kind;
+  const box = document.createElement("div");
+  if (kind === "empty-query") {
+    statusEl.dataset.kind = "teach";
+    box.innerHTML = "<h2>Start with a type designation</h2>"
+      + "<p>Lookup is local and instant. The mirror holds <span id='mirror-count'></span> publications from EASA and the FAA.</p>";
+    const examples = document.createElement("div");
+    examples.className = "examples";
+    for (const example of ["A320-214", "B737-800", "TRENT 1000"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = example;
+      button.addEventListener("click", () => { $("model").value = example; state.offset = 0; load(); });
+      examples.append(button);
+    }
+    box.append(examples);
+  } else if (kind === "no-match") {
+    box.innerHTML = "<h2>No publication matches</h2>"
+      + "<p>Try the family designation instead of the variant (<code>A320</code> rather than <code>A320-214</code>), drop the holder, or widen the date window.</p>";
+  } else if (kind === "mirror-empty") {
+    box.innerHTML = "<h2>The mirror is empty</h2>"
+      + "<p>Run <code>adwatch update --source all</code> once, then reload this page.</p>";
+  } else if (kind === "error") {
+    box.innerHTML = "<h2>That query failed</h2><p></p>";
+    box.querySelector("p").textContent = data;
+  }
+  statusEl.append(box);
+  const mirrorCount = box.querySelector("#mirror-count");
+  if (mirrorCount) mirrorCount.textContent = fmt.format(state.mirror);
+}
+
+function hasFilters() {
+  return Boolean(
+    $("model").value.trim() || $("holder").value.trim() || state.classes.size
+    || $("since").value || $("due_before").value || $("exact").checked
+  );
+}
+
+function syncUrl() {
+  const p = new URLSearchParams();
+  if ($("model").value.trim()) p.set("model", $("model").value.trim());
+  if ($("holder").value.trim()) p.set("holder", $("holder").value.trim());
+  if (state.classes.size) p.set("class", [...state.classes].sort().join(","));
+  if ($("since").value) p.set("since", $("since").value);
+  if ($("due_before").value) p.set("due_before", $("due_before").value);
+  if ($("exact").checked) p.set("exact", "1");
+  const query = p.toString();
+  history.replaceState(null, "", query ? "?" + query : location.pathname);
+}
+
+async function load({ append = false } = {}) {
+  if (!hasFilters()) {
+    state.inflight?.abort();
+    rowsEl.replaceChildren();
+    countEl.replaceChildren();
+    moreEl.hidden = true;
+    showStatus("empty-query");
+    return;
+  }
+  state.inflight?.abort();
+  const controller = new AbortController();
+  state.inflight = controller;
+  if (!append) { skeleton(6); moreEl.hidden = true; }
+  try {
+    const data = await api("/api/search?" + queryString(state.offset), controller.signal);
+    if (!append) rowsEl.replaceChildren();
+    for (const directive of data.results) {
+      const row = rowFor(directive);
+      if (state.open === directive.class_number) row.setAttribute("aria-selected", "true");
+      rowsEl.append(row);
+    }
+    state.total = data.total;
+    state.model = $("model").value.trim();
+    statusEl.replaceChildren();
+    statusEl.dataset.kind = "";
+    const total = document.createElement("span");
+    total.innerHTML = "<b>" + fmt.format(data.total) + "</b> directive" + (data.total === 1 ? "" : "s");
+    countEl.replaceChildren(total);
+    const summary = document.createElement("span");
+    summary.className = "summary";
+    summary.textContent = data.total ? data.summary : "";
+    countEl.append(summary);
+    if (!data.total) {
+      showStatus(data.summary === "everything" ? "empty-query" : "no-match");
+    }
+    const shown = data.offset + data.results.length;
+    moreEl.hidden = shown >= data.total;
+    $("more-button").textContent = "Load " + fmt.format(Math.min(50, data.total - shown)) + " more";
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    rowsEl.replaceChildren();
+    countEl.replaceChildren();
+    showStatus("error", error.message);
+  }
+}
+
+async function openDirective(classNumber) {
+  const drawer = $("drawer");
+  try {
+    const model = $("model").value.trim();
+    const context = model ? "?model=" + encodeURIComponent(model) : "";
+    const d = await api("/api/directive/" + encodeURIComponent(classNumber) + context);
+    $("d-number").textContent = d.class_number;
+    $("d-class").textContent = d.class;
+    $("d-subject").textContent = d.subject;
+    $("d-holder").textContent = d.holder;
+    $("d-issued").textContent = d.issue_date || "—";
+    $("d-effective").textContent = d.effective_date || "—";
+    $("d-match").textContent = d.match === "exact" ? "= published for this type" : d.match === "family" ? "~ family label covers it" : "—";
+    const models = $("d-models");
+    models.replaceChildren();
+    const shown = d.models.slice(0, 12);
+    for (const model of shown) {
+      const chip = document.createElement("span");
+      chip.textContent = model;
+      models.append(chip);
+    }
+    if (d.models.length > shown.length) {
+      const rest = document.createElement("button");
+      rest.type = "button";
+      rest.className = "more-models";
+      rest.textContent = "+" + (d.models.length - shown.length) + " more";
+      rest.addEventListener("click", () => {
+        for (const model of d.models.slice(shown.length)) {
+          const chip = document.createElement("span");
+          chip.textContent = model;
+          models.append(chip);
+        }
+        rest.remove();
+      });
+      models.append(rest);
+    }
+    const docs = $("d-docs");
+    docs.replaceChildren();
+    if (!d.documents.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No document link published for this record.";
+      empty.style.color = "var(--ink-3)";
+      docs.append(empty);
+    }
+    for (const url of d.documents) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = url; a.textContent = url.replace(/^https?:\/\//, ""); a.target = "_blank"; a.rel = "noreferrer";
+      li.append(a); docs.append(li);
+    }
+    drawer.dataset.open = "true";
+    drawer.setAttribute("aria-hidden", "false");
+    document.querySelector("main").dataset.detail = "true";
+    state.open = classNumber;
+    for (const row of rowsEl.querySelectorAll("tr")) {
+      row.setAttribute("aria-selected", String(row.dataset.key === classNumber));
+    }
+    $("d-close").focus();
+  } catch (error) {
+    showStatus("error", error.message);
+  }
+}
+
+function closeDirective() {
+  const drawer = $("drawer");
+  drawer.dataset.open = "false";
+  drawer.setAttribute("aria-hidden", "true");
+  document.querySelector("main").dataset.detail = "false";
+  for (const row of rowsEl.querySelectorAll("tr")) row.setAttribute("aria-selected", "false");
+  const previous = state.open && rowsEl.querySelector('tr[data-key="' + CSS.escape(state.open) + '"]');
+  state.open = null;
+  previous?.focus();
+}
+
+$("d-close").addEventListener("click", closeDirective);
+document.addEventListener("keydown", (event) => {
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+  if (event.key === "Escape" && $("drawer").dataset.open === "true") { closeDirective(); return; }
+  if (typing) return;
+  if (event.key === "/") { event.preventDefault(); $("model").focus(); $("model").select(); }
+  if (event.key === "t") { $("theme").click(); }
+});
+
+let debounce;
+const requery = () => {
+  state.offset = 0;
+  syncUrl();
+  clearTimeout(debounce);
+  debounce = setTimeout(load, 140);
+};
+$("model").addEventListener("input", requery);
+$("holder").addEventListener("input", requery);
+$("since").addEventListener("change", requery);
+$("due_before").addEventListener("change", requery);
+$("exact").addEventListener("change", requery);
+$("classes").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-class]");
+  if (!button) return;
+  const name = button.dataset.class;
+  if (state.classes.has(name)) state.classes.delete(name); else state.classes.add(name);
+  button.setAttribute("aria-pressed", String(state.classes.has(name)));
+  requery();
+});
+$("filters").addEventListener("reset", () => {
+  state.classes.clear();
+  for (const button of document.querySelectorAll("#classes button")) button.setAttribute("aria-pressed", "false");
+  setTimeout(() => { state.offset = 0; load(); }, 0);
+});
+$("more-button").addEventListener("click", () => { state.offset += 50; load({ append: true }); });
+
+/* boot from the URL so a query is a shareable link */
+const initial = new URLSearchParams(location.search);
+for (const key of ["model", "holder", "since", "due_before"]) {
+  const value = initial.get(key);
+  if (value) $(key).value = value;
+}
+if (initial.get("class")) {
+  for (const name of initial.get("class").split(",")) {
+    const upper = name.trim().toUpperCase();
+    const button = document.querySelector('#classes button[data-class="' + upper + '"]');
+    if (button) { state.classes.add(upper); button.setAttribute("aria-pressed", "true"); }
+  }
+}
+if (initial.get("exact")) $("exact").checked = true;
+const urlTheme = initial.get("theme");
+if (urlTheme === "dark" || urlTheme === "light") applyTheme(urlTheme);
+if (matchMedia("(max-width: 860px)").matches) $("rail-disclosure").open = false;
+
+loadStats().catch(() => showStatus("error", "The surface cannot reach its own API."));
+load();
+if (location.hash.length > 1) openDirective(decodeURIComponent(location.hash.slice(1)));
+</script>
+</body>
+</html>
+"""

@@ -21,8 +21,7 @@ from datetime import date
 from typing import Any
 
 from .match import Query, select
-from .models import Directive
-from .normalize import match_kind
+from .serialize import directive_dict
 from .store import Store
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -88,23 +87,6 @@ def _close_store() -> None:
     if _STORE is not None:
         _STORE.close()
         _STORE = None
-
-
-def _directive_dict(directive: Directive, model: str | None) -> dict[str, Any]:
-    """One directive as JSON. 'match' says how it covers 'model'."""
-    return {
-        "class_number": directive.class_number,
-        "class": directive.ad_class,
-        "subject": directive.subject,
-        "holder": directive.holder,
-        "models": list(directive.models),
-        "match": match_kind(model, directive.models) if model else None,
-        "issue_date": directive.issue_date.isoformat() if directive.issue_date else None,
-        "effective_date": (
-            directive.effective_date.isoformat() if directive.effective_date else None
-        ),
-        "documents": list(directive.documents),
-    }
 
 
 def _optional_str(arguments: dict[str, Any], key: str) -> str | None:
@@ -178,7 +160,7 @@ def _tool_check(arguments: dict[str, Any]) -> list[dict[str, Any]]:
         raise ToolFailure("mirror is empty: run 'adwatch update' first")
     hits = select(directives, query)
     shown = hits if limit == 0 else hits[:limit]
-    return [_directive_dict(directive, model) for directive in shown]
+    return [directive_dict(directive, model) for directive in shown]
 
 
 def _tool_show(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -188,7 +170,7 @@ def _tool_show(arguments: dict[str, Any]) -> dict[str, Any]:
     directive = _store().get(class_number)
     if directive is None:
         raise ToolFailure(f"no directive {class_number} in the mirror")
-    return _directive_dict(directive, None)
+    return directive_dict(directive)
 
 
 def _tool_stats(_arguments: dict[str, Any]) -> dict[str, Any]:

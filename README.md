@@ -54,6 +54,8 @@ US-2026-20-13  = AD   2026-10-21 eff 2026-11-23  BOEING  Equipment/Furnishings -
 - Filters by approval holder, publication class, issue date, exact type and
   effective date (`--due-before`).
 - Serves the same lookups to agents over MCP with `adwatch mcp`.
+- Serves them to people in a browser with `adwatch serve`: one page, no
+  dependencies, offline.
 
 ## What it does not do
 
@@ -105,10 +107,34 @@ adwatch check --model A320-214 --since 2026-01-01 --due-before 2026-12-31
 adwatch show 2026-0203              # one publication in full
 adwatch check --model A320 --json   # machine-readable, includes match kind
 adwatch mcp                         # MCP over stdio
+adwatch serve --open                # the register in a browser
 ```
 
 The mirror lives at `$XDG_DATA_HOME/adwatch/adwatch.db`. Override with
 `ADWATCH_DB` or `--db`.
+
+## Web interface
+
+`adwatch serve` puts the same mirror on `127.0.0.1:8765` in a single page with no
+build step and no network calls. Nothing leaves the machine: it binds loopback
+and the HTML is shipped inside the package.
+
+![The register with one record open](docs/ui.png)
+
+```bash
+adwatch serve --open                # port 8765, opens the browser
+adwatch serve --port 9000           # somewhere else
+```
+
+- Filters by type, holder, class, issue date and effective date, with the
+  `=` / `~` distinction kept visible in its own column.
+- Every query is a URL: `/?model=A320-214&due_before=2027-01-01` can be bookmarked
+  or pasted to a colleague, and `#2026-0176` opens that record.
+- Keyboard: `/` focuses the type field, arrow keys walk the rows, `Enter` opens a
+  record, `Esc` closes it, `t` switches theme.
+- Light and dark, following the system until you toggle it.
+
+![The same register in the dark theme](docs/ui-dark.png)
 
 ## Matching rules
 
@@ -154,7 +180,7 @@ replace: rows that disappear upstream disappear locally, so `stats` cannot drift
 
 ```bash
 uv sync --extra dev
-uv run pytest                          # 76 tests, fixtures only, no network
+uv run pytest                          # 88 tests, fixtures only, no network
 uv run ruff check . && uv run ruff format --check .
 ```
 

@@ -203,12 +203,28 @@ def cmd_stats(args: argparse.Namespace) -> int:
     return EXIT_OK if total else EXIT_PROBLEM
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .server import serve
+
+    store = Store(args.db)
+    if not store.class_counts():
+        print("adwatch: the mirror is empty", file=sys.stderr)
+        print("adwatch: run 'adwatch update --source all' first", file=sys.stderr)
+        return EXIT_PROBLEM
+    try:
+        serve(store, host=args.host, port=args.port, open_browser=args.open)
+    except OSError as exc:
+        print(f"adwatch: cannot listen on {args.host}:{args.port}: {exc}", file=sys.stderr)
+        return EXIT_PROBLEM
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="adwatch",
         description=(
             "Check which airworthiness directives apply to an aircraft, "
-            "from the published EASA archive."
+            "from the published EASA and FAA data."
         ),
         epilog=CAVEAT,
     )
@@ -272,6 +288,12 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("class_number", help="publication number, e.g. 2026-0203")
 
     add("stats", "summarise the local mirror", cmd_stats)
+
+    web = add("serve", "serve the register in a browser, loopback only", cmd_serve)
+    web.add_argument("--host", default="127.0.0.1", help="interface to bind (default: 127.0.0.1)")
+    web.add_argument("--port", type=int, default=8765, help="port to listen on (default: 8765)")
+    web.add_argument("--open", action="store_true", help="open the page in the default browser")
+
     add("mcp", "serve MCP over stdio for agent integration", cmd_mcp)
     return parser
 
