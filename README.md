@@ -79,14 +79,14 @@ authority's own register before concluding anything.
 Not on PyPI yet, so install a pinned release rather than the moving `main`:
 
 ```bash
-uv tool install https://github.com/muhammetarbag/adwatch/releases/download/0.2.0/adwatch-0.2.0-py3-none-any.whl
+uv tool install https://github.com/muhammetarbag/adwatch/releases/download/0.2.1/adwatch-0.2.1-py3-none-any.whl
 ```
 
 Any release page carries the same wheel; `pipx install <url>` works too. To track
 a tag instead of a built artifact:
 
 ```bash
-uv tool install git+https://github.com/muhammetarbag/adwatch@0.2.0
+uv tool install git+https://github.com/muhammetarbag/adwatch@0.2.1
 ```
 
 Python 3.11 or newer. No runtime dependencies.
@@ -154,7 +154,7 @@ replace: rows that disappear upstream disappear locally, so `stats` cannot drift
 
 ```bash
 uv sync --extra dev
-uv run pytest                          # 75 tests, fixtures only, no network
+uv run pytest                          # 76 tests, fixtures only, no network
 uv run ruff check . && uv run ruff format --check .
 ```
 
