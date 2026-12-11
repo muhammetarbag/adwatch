@@ -4,83 +4,105 @@
 
 ## World
 
-An airworthiness register, not a dashboard. The reference artifacts are the ones
-already on a mechanic's desk: the stamped AD printout, the engineering drawing's
-title block, the inspection card. Hairline rules, monospace where the value is an
-identifier or a date, tabular numerals, dense rows, no cards. Color is ink plus one
-stamp, and the only saturated mark in the interface is urgency.
+A register panel from an instrument deck. The lineage is the lab deck on
+arbag.dev: graphite navy, hairline panels, cyan as the live colour, monospace
+micro-labels tracked wide, small radii, one status dot. What the labs do for a
+simulated aircraft system, this does for a published airworthiness directive —
+it puts a known value in front of the reader without decoration.
+
+The register's own artifacts survive: `=` and `~` stay literal, dates stay
+tabular, the caveat stays on screen. Nothing is a card; everything is a ruled row
+in a panel.
 
 ## Themes
 
-Light is paper stock; dark is the same register after hours. Both are first-class.
-The theme follows `prefers-color-scheme` until the reader toggles it, and the choice
-persists in `localStorage`.
+Dark is the deck, light is the same panel in daylight. Both are first-class and
+both are measured. The theme follows `prefers-color-scheme` until the reader
+toggles it, and the choice persists in `localStorage`.
 
 ## Color
 
-| Token | Light | Dark | Use |
+| Token | Dark (deck) | Light (daylight) | Use |
 | --- | --- | --- | --- |
-| `--paper` | `#FBF9F5` | `#131517` | page ground |
-| `--surface` | `#FFFFFF` | `#191C1E` | rail, table, drawer |
-| `--sunken` | `#F4F1EA` | `#101214` | table header, inputs |
-| `--ink` | `#17191B` | `#E9E6DE` | primary text |
-| `--ink-2` | `#575A57` | `#A5A29A` | secondary text (AA on surface) |
-| `--ink-3` | `#5F625F` | `#98958D` | labels and meta; 5.5:1 on sunken, 6.2:1 on surface |
-| `--rule` | `#DCD7CC` | `#2C3033` | hairlines |
-| `--rule-strong` | `#B9B3A6` | `#454A4E` | table header rule, input borders |
-| `--stamp` | `#1F5C57` | `#59B3AC` | links, focus, primary action |
-| `--signal` | `#8F4A0C` | `#D8913F` | due within 30 days |
-| `--signal-bg` | `#F6E9DA` | `#2A2113` | signal chip ground |
+| `--paper` | `#0B121D` | `#EEF3F7` | page ground |
+| `--surface` | `#101C2A` | `#FFFFFF` | register, drawer |
+| `--sunken` | `#0A1019` | `#E7EEF3` | rail, table header |
+| `--raised` | `#142131` | `#F4F9FB` | inputs, pills, drawer head |
+| `--ink` | `#E1E9F2` | `#0C1620` | primary text, 14.0:1 / 18.2:1 |
+| `--ink-2` | `#B6C6D6` | `#33475A` | secondary text, 9.9:1 / 9.6:1 |
+| `--ink-3` | `#8A9DB4` | `#4C6376` | labels and meta, 6.2–6.9:1 / 5.3–6.3:1 |
+| `--rule` | `#26364A` | `#CBD8E2` | panel hairlines |
+| `--rule-soft` | `#1C2B3D` | `#DEE7EE` | row rules |
+| `--rule-strong` | `#33475D` | `#B6C6D2` | table head rule, hover borders |
+| `--stamp` | `#65D9ED` | `#0B6E8A` | live colour: links, focus, selection |
+| `--stamp-soft` | `#14303C` | `#D7EDF3` | selected row, pressed chip |
+| `--ok` | `#83DAB5` | `#0B6B4F` | mirror dot |
+| `--signal` | `#EEB96C` | `#8A5300` | effective within 30 days |
+| `--alarm` | `#FB8691` | `#A61B2F` | reserved for superseded records |
 
-Accent is state, never decoration. No gradient text, no glass, no second accent.
+Contrast figures are measured in the browser against the surface each token
+actually sits on, both themes, every text role 4.5:1 or better. Accent is state,
+never decoration: cyan means live or selected, amber means due, nothing glows for
+its own sake.
 
 ## Type
 
-One sans family, one mono family, both system stacks — the tool must run offline
-with no webfont fetch.
+System stacks only — the page ships inside the package and must render with the
+network unplugged.
 
 ```
---sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
---mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace
+--sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
+--mono: "JetBrains Mono", "JetBrainsMono Nerd Font", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 ```
 
-Fixed rem scale, ratio ≈1.15: `0.6875rem` labels (uppercase, +0.04em tracking),
-`0.75rem` meta, `0.8125rem` table and controls, `0.875rem` body, `1rem` section,
-`1.25rem` page title. Mono applies to publication numbers, type designations,
-dates and counts. Never mono for prose.
+Mono carries everything structural: eyebrows, column heads, publication numbers,
+class tags, dates, counts, the drawer's label column, document links. Sans is for
+prose and subjects. Never mono for a sentence.
+
+Scale, ratio ≈1.15, with tracking doing the work at the small end. Nothing
+functional sits below 11px: `0.6875rem` eyebrows, drawer labels, class tags,
+dates and buttons (+0.10–0.14em tracking), `0.75rem` numbers and controls,
+`0.8125rem` body and table, `0.9375rem` wordmark and record title. The tracked
+micro-label is the deck's voice; the letter size stays legible.
 
 ## Layout
 
-- A title-block header, 56px: wordmark, mirror counts, sync time, theme toggle.
-- A 260px filter rail, sticky, hairline right edge. Inputs are 32px, 3px radius.
-- The register fills the rest: sticky table header, 30px rows, no zebra — hairline
-  rows only, so the eye follows columns.
-- The detail drawer is 460px wide, opens over the register from the right with a
-  single 180ms slide of 8px plus fade. Below 1060px it becomes a full-width panel.
-- Below 860px the rail collapses into a disclosure above the table.
+- Header, 58px: wordmark with `// airworthiness register`, then the mirror as one
+  pill — green dot, counts, sync date — and the theme toggle. A single lit
+  segment of cyan under the wordmark, the rest of the hairline neutral.
+- Filter rail, 268px: eyebrow label above each input, 34px inputs at 5px radius,
+  class chips as pressed-toggle pills, the caveat pinned to the bottom.
+- Register: sticky header on `--sunken`, 34px rows, hairline rules only, no zebra.
+  The selected row is tinted `--stamp-soft` with a 2px cyan left edge.
+- Drawer, 468px: a column of the shell, not an overlay, so the list stays
+  readable. Its header sits on `--raised`; its body is a label/value table with
+  hairline separators, like the lab's component inspector.
+- Below 1180px the drawer becomes a full-width panel; below 860px the rail
+  collapses into a `FILTERS / SHOW` disclosure above the table.
 
 ## Table
 
-Columns: publication number (mono, 12ch), mark (`=` direct / `~` family, mono,
-centered, 2ch), class, issued, effective, holder (truncated), subject (truncated),
-and an urgency chip when effective is within 30 days. The literal `=` and `~`
-characters are the product's own notation from the CLI; they stay literal here and
-a one-line legend under the toolbar explains them.
+Columns: publication (mono, 140px), mark (`=` exact / `~` family, mono, cyan,
+32px), class (mono pill, 58px), issued, effective, holder, subject. The class is
+the only cell with a box around it. The urgency chip is a bordered amber capsule
+in the effective column, and it only exists inside the 30-day window.
 
 ## States
 
-Every control has default, hover, focus-visible, active and disabled. Loading uses
-three skeleton rows at 40% opacity, never a centered spinner. Empty state teaches
-the query vocabulary with three clickable examples. Errors state what failed and
-what to do: a stale mirror says `run adwatch update`.
+Every control has default, hover, focus-visible, active and disabled; a disabled
+`Exact type only` is visibly inert. Loading is six skeleton rows at 60% rule
+opacity, never a centred spinner. Empty state teaches the query vocabulary with
+three examples under a `START` eyebrow. Errors say what failed and what to do: a
+stale mirror says `run adwatch update`.
 
 ## Browser surfaces
 
-Selection tinted from `--stamp` at 18%, `caret-color: var(--stamp)`, thin themed
-scrollbars, `focus-visible` ring 2px `--stamp` with 1px offset, underline offset
-2px on links, `font-variant-numeric: tabular-nums` on every numeric column.
+Selection tinted from `--stamp` at 26%, `caret-color: var(--stamp)`,
+`font-variant-numeric: tabular-nums` on every numeric column, themed thin
+scrollbars, `focus-visible` 2px `--focus` at 1px offset, 999px radius only on
+header pills.
 
 ## Motion
 
-One authored transition: the drawer. Row hover is a background change only, 90ms.
-No page-load choreography, no staggered reveals.
+One authored transition: the drawer, 140ms, 6px slide. Row hover is a background
+change at 90ms. No page-load choreography, no staggered reveals.

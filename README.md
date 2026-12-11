@@ -120,7 +120,7 @@ The mirror lives at `$XDG_DATA_HOME/adwatch/adwatch.db`. Override with
 build step and no network calls. Nothing leaves the machine: it binds loopback
 and the HTML is shipped inside the package.
 
-![The register with one record open](docs/ui.png)
+![The register with one record open](docs/ui-dark.png)
 
 ```bash
 adwatch serve --open                # port 8765, opens the browser
@@ -135,7 +135,7 @@ adwatch serve --port 9000           # somewhere else
   record, `Esc` closes it, `t` switches theme.
 - Light and dark, following the system until you toggle it.
 
-![The same register in the dark theme](docs/ui-dark.png)
+![The same register in daylight](docs/ui-light.png)
 
 ## Matching rules
 
