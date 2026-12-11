@@ -1,0 +1,141 @@
+"""SQLite mirror of published directives.
+
+One row per publication, replaced wholesale on every sync so the local mirror
+never drifts from the source archive.
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+
+from .models import Directive
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS directives (
+    class_number   TEXT PRIMARY KEY,
+    ad_class       TEXT NOT NULL,
+    issue_date     TEXT NOT NULL DEFAULT '',
+    effective_date TEXT NOT NULL DEFAULT '',
+    subject        TEXT NOT NULL,
+    holder         TEXT NOT NULL,
+    models         TEXT NOT NULL DEFAULT '',
+    documents      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS directives_holder ON directives(holder);
+CREATE INDEX IF NOT EXISTS directives_issue ON directives(issue_date);
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+"""
+
+_COLUMNS = (
+    "class_number",
+    "ad_class",
+    "issue_date",
+    "effective_date",
+    "subject",
+    "holder",
+    "models",
+    "documents",
+)
+
+
+def default_db_path() -> Path:
+    """``$ADWATCH_DB``, else ``$XDG_DATA_HOME/adwatch/adwatch.db``."""
+    override = os.environ.get("ADWATCH_DB")
+    if override:
+        return Path(override).expanduser()
+    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(base) / "adwatch" / "adwatch.db"
+
+
+class Store:
+    """Thin wrapper around a SQLite file."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = Path(path) if path is not None else default_db_path()
+        self._connection: sqlite3.Connection | None = None
+
+    def connect(self) -> sqlite3.Connection:
+        """Reuse one connection: ``:memory:`` is discarded when it closes."""
+        if self._connection is not None:
+            return self._connection
+        if str(self.path) != ":memory:":
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(self.path)
+        connection.row_factory = sqlite3.Row
+        connection.executescript(SCHEMA)
+        self._connection = connection
+        return connection
+
+    def close(self) -> None:
+        if self._connection is not None:
+            self._connection.close()
+            self._connection = None
+
+    def __enter__(self) -> Store:
+        self.connect()
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
+
+    def sync(self, directives: Sequence[Directive], *, source: str = "") -> tuple[int, int, int]:
+        """Replace the mirror with ``directives``.
+
+        Returns ``(inserted, removed, total)``.
+        """
+        incoming = {d.class_number: d for d in directives}
+        present: set[str] = set()
+        with self.connect() as connection:
+            present = {
+                row["class_number"]
+                for row in connection.execute("SELECT class_number FROM directives")
+            }
+            connection.executemany(
+                f"INSERT OR REPLACE INTO directives ({', '.join(_COLUMNS)}) "
+                f"VALUES ({', '.join('?' for _ in _COLUMNS)})",
+                [d.as_row() for d in incoming.values()],
+            )
+            stale = present - incoming.keys()
+            if stale:
+                connection.executemany(
+                    "DELETE FROM directives WHERE class_number = ?",
+                    [(number,) for number in stale],
+                )
+            now = datetime.now(UTC).isoformat(timespec="seconds")
+            connection.executemany(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
+                [("synced_at", now), ("source", source), ("total", str(len(incoming)))],
+            )
+        return len(incoming.keys() - present), len(stale), len(incoming)
+
+    def all_directives(self) -> list[Directive]:
+        with self.connect() as connection:
+            rows = connection.execute(f"SELECT {', '.join(_COLUMNS)} FROM directives").fetchall()
+        return [Directive.from_row(tuple(row)) for row in rows]
+
+    def get(self, class_number: str) -> Directive | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                f"SELECT {', '.join(_COLUMNS)} FROM directives WHERE class_number = ?",
+                (class_number,),
+            ).fetchone()
+        return Directive.from_row(tuple(row)) if row else None
+
+    def meta(self) -> dict[str, str]:
+        with self.connect() as connection:
+            rows = connection.execute("SELECT key, value FROM meta").fetchall()
+        return {row["key"]: row["value"] for row in rows}
+
+    def class_counts(self) -> dict[str, int]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT ad_class, COUNT(*) AS n FROM directives GROUP BY ad_class ORDER BY n DESC"
+            ).fetchall()
+        return {row["ad_class"]: row["n"] for row in rows}

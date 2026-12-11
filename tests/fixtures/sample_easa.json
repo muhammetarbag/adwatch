@@ -1,0 +1,31 @@
+{
+  "data": [
+    {
+      "AD class": "AD",
+      "Class number": "2026-0200",
+      "Documents": "<a href=\"/download/AD-tmp-storage/EASA_AD_2026_0200.pdf\" target=\"_blank\" rel=\"noopener\">EASA_AD_2026_0200.pdf</a>",
+      "Issue Date": "10/21/2026",
+      "Subject": "Wing \u2013 Fasteners \u2013 Inspection",
+      "Approval Holder / Type Designation": "AIRBUS S.A.S.\nA330/A330-841/A330-941",
+      "Effective date": "11/04/2026"
+    },
+    {
+      "AD class": "EAD",
+      "Class number": "2026-0203",
+      "Documents": "<a href=\"/download/AD-tmp-storage/EASA_EAD_2026_0203.pdf\" target=\"_blank\" rel=\"noopener\">EASA_EAD_2026_0203.pdf</a>",
+      "Issue Date": "10/27/2026",
+      "Subject": "Engine \u2013 High Pressure Turbine Blades \u2013 Inspection",
+      "Approval Holder / Type Designation": "ROLLS-ROYCE DEUTSCHLAND Ltd & Co KG\nTRENT 1000/Trent 1000-AE3/Trent 1000-CE3",
+      "Effective date": "11/10/2026"
+    },
+    {
+      "AD class": "AD",
+      "Class number": "BR-2026-10-01",
+      "Documents": "",
+      "Issue Date": "10/01/2026",
+      "Subject": "Landing Gear \u2013 Inspection",
+      "Approval Holder / Type Designation": "EMBRAER\nEMB-505 (Phenom 300)",
+      "Effective date": "10/15/2026"
+    }
+  ]
+}

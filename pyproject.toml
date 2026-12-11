@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "adwatch"
+version = "0.1.0"
+description = "Which airworthiness directives apply to an aircraft, answered from published EASA data"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Muhammet Hüseyin Arbağ" }]
+keywords = ["aviation", "airworthiness", "easa", "maintenance", "cli"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Manufacturing",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+adwatch = "adwatch.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/muhammetarbag/adwatch"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/adwatch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
