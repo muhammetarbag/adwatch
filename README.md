@@ -82,14 +82,14 @@ authority's own register before concluding anything.
 Not on PyPI yet, so install a pinned release rather than the moving `main`:
 
 ```bash
-uv tool install https://github.com/muhammetarbag/adwatch/releases/download/0.2.1/adwatch-0.2.1-py3-none-any.whl
+uv tool install https://github.com/muhammetarbag/adwatch/releases/download/0.3.0/adwatch-0.3.0-py3-none-any.whl
 ```
 
 Any release page carries the same wheel; `pipx install <url>` works too. To track
 a tag instead of a built artifact:
 
 ```bash
-uv tool install git+https://github.com/muhammetarbag/adwatch@0.2.1
+uv tool install git+https://github.com/muhammetarbag/adwatch@0.3.0
 ```
 
 Python 3.11 or newer. No runtime dependencies.
