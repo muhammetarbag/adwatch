@@ -76,10 +76,17 @@ authority's own register before concluding anything.
 
 ## Install
 
+Not on PyPI yet, so install a pinned release rather than the moving `main`:
+
 ```bash
-uv tool install git+https://github.com/muhammetarbag/adwatch
-# or
-pipx install git+https://github.com/muhammetarbag/adwatch
+uv tool install https://github.com/muhammetarbag/adwatch/releases/download/0.2.0/adwatch-0.2.0-py3-none-any.whl
+```
+
+Any release page carries the same wheel; `pipx install <url>` works too. To track
+a tag instead of a built artifact:
+
+```bash
+uv tool install git+https://github.com/muhammetarbag/adwatch@0.2.0
 ```
 
 Python 3.11 or newer. No runtime dependencies.
@@ -140,6 +147,18 @@ replace: rows that disappear upstream disappear locally, so `stats` cannot drift
 - [ ] serial-number applicability extracted from the directive text where stated
 - [ ] `adwatch diff` — what was published since the last mirror update
 - [ ] pagination and rate-limit handling for larger FAA backfills
+
+## Development
+
+```bash
+uv sync --extra dev
+uv run pytest                          # 75 tests, fixtures only, no network
+uv run ruff check . && uv run ruff format --check .
+```
+
+CI runs the same checks on Python 3.11, 3.12 and 3.13. Pushing a tag that starts
+with a digit (`0.2.0`) lints, tests, builds and attaches the wheel and sdist to
+the GitHub release.
 
 ## Rebuilding the demo GIF
 

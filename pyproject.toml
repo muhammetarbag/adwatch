@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "adwatch"
 version = "0.2.0"
-description = "Which airworthiness directives apply to an aircraft, answered from published EASA data"
+description = "Which airworthiness directives apply to an aircraft - EASA and FAA mirrored locally, queryable from the CLI or over MCP"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "Muhammet Hüseyin Arbağ" }]
-keywords = ["aviation", "airworthiness", "easa", "maintenance", "cli"]
+keywords = ["aviation", "airworthiness", "easa", "faa", "boeing", "mcp", "cli"]
 classifiers = [
   "Environment :: Console",
   "Intended Audience :: Manufacturing",
@@ -20,7 +20,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.17.7,<0.18"]
 
 [project.scripts]
 adwatch = "adwatch.cli:main"
