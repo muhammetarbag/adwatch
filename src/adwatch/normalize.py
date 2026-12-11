@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 _DASHES = "\u2010\u2011\u2012\u2013\u2014\u2212\u2015"
 _WHITESPACE = re.compile(r"\s+")
@@ -18,8 +19,13 @@ _BOUNDARY = frozenset("- (/,")
 _BOEING_PREFIX = re.compile(r"^B(?=\d{3})")
 
 
+@lru_cache(maxsize=1 << 16)
 def fold(text: str) -> str:
-    """Uppercase, accent-free, single-spaced, dash-unified form."""
+    """Uppercase, accent-free, single-spaced, dash-unified form.
+
+    Cached: a full mirror is 18k directives whose designations repeat heavily,
+    and folding one string costs microseconds.
+    """
     decomposed = unicodedata.normalize("NFKD", text or "")
     stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     for dash in _DASHES:
@@ -49,6 +55,7 @@ def models_of(raw: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(found))
 
 
+@lru_cache(maxsize=1 << 16)
 def search_keys(model: str) -> tuple[str, ...]:
     """Keys a designation can be matched by.
 
@@ -99,6 +106,16 @@ def match_kind(query: str, models: tuple[str, ...] | list[str]) -> str | None:
 
     ``"exact"`` when a published designation equals the query, ``"family"``
     when a broader or narrower label covers it, ``None`` when nothing does.
+    """
+    return _match_kind(query, tuple(models))
+
+
+@lru_cache(maxsize=1 << 13)
+def _match_kind(query: str, models: tuple[str, ...]) -> str | None:
+    """``match_kind`` over a hashable designation set, cached per query.
+
+    18k directives carry only 3.6k distinct designation tuples, so a full
+    register scan repeats most of this work.
     """
     query_keys = search_keys(query)
     if not query_keys:
