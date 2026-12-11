@@ -27,5 +27,3 @@ jobs:
         with:
           files: dist/*
           fail_on_unmatched_files: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
