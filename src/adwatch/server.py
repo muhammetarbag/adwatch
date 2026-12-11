@@ -25,6 +25,7 @@ HOST = "127.0.0.1"
 PORT = 8765
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200
+CLASSES = frozenset({"AD", "EAD", "ADR", "PAD"})
 
 CSP = (
     "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
@@ -121,6 +122,9 @@ def _classes(params: dict[str, list[str]]) -> frozenset[str]:
     names = {part.strip().upper() for part in raw.split(",") if part.strip()}
     if not names:
         raise BadRequest("class needs at least one of AD, EAD, ADR, PAD")
+    unknown = names - CLASSES
+    if unknown:
+        raise BadRequest(f"unknown class {', '.join(sorted(unknown))}: use AD, EAD, ADR or PAD")
     return frozenset(names)
 
 

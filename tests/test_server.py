@@ -155,3 +155,19 @@ def test_concurrent_requests_do_not_share_a_connection(db: Path) -> None:
             thread.join(timeout=TIMEOUT)
 
     assert results == [200, 200, 200, 200]
+
+
+def test_unknown_class_is_rejected(db: Path) -> None:
+    """A typo must not read as "this aircraft has no directives"."""
+    with running(db) as base:
+        status, body = get(base, "/api/search", {"class": "XX"})
+    assert status == 400
+    assert "unknown class XX" in json.loads(body)["error"]
+
+
+def test_exact_without_a_model_changes_nothing(db: Path) -> None:
+    with running(db) as base:
+        _, body = get(base, "/api/search", {"exact": "1", "limit": "2"})
+    payload = json.loads(body)
+    assert payload["total"] == 3
+    assert payload["summary"] == "everything"

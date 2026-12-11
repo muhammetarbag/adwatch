@@ -16,7 +16,7 @@ PAGE = r"""<!doctype html>
 <style>
 :root {
   --paper:#FBF9F5; --surface:#FFFFFF; --sunken:#F4F1EA;
-  --ink:#17191B; --ink-2:#575A57; --ink-3:#7A7C77;
+  --ink:#17191B; --ink-2:#575A57; --ink-3:#5F625F;
   --rule:#DCD7CC; --rule-strong:#B9B3A6;
   --stamp:#1F5C57; --stamp-soft:#E4EDEB;
   --signal:#8F4A0C; --signal-bg:#F6E9DA;
@@ -29,7 +29,7 @@ PAGE = r"""<!doctype html>
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper:#131517; --surface:#191C1E; --sunken:#101214;
-    --ink:#E9E6DE; --ink-2:#A5A29A; --ink-3:#8C8A82;
+    --ink:#E9E6DE; --ink-2:#A5A29A; --ink-3:#98958D;
     --rule:#2C3033; --rule-strong:#454A4E;
     --stamp:#59B3AC; --stamp-soft:#1B2C2B;
     --signal:#D8913F; --signal-bg:#2A2113;
@@ -39,7 +39,7 @@ PAGE = r"""<!doctype html>
 }
 :root[data-theme="dark"] {
   --paper:#131517; --surface:#191C1E; --sunken:#101214;
-  --ink:#E9E6DE; --ink-2:#A5A29A; --ink-3:#8C8A82;
+  --ink:#E9E6DE; --ink-2:#A5A29A; --ink-3:#98958D;
   --rule:#2C3033; --rule-strong:#454A4E;
   --stamp:#59B3AC; --stamp-soft:#1B2C2B;
   --signal:#D8913F; --signal-bg:#2A2113;
@@ -329,7 +329,7 @@ main:not([data-detail="true"]) .drawer { visibility: hidden; }
         <input id="due_before" name="due_before" type="date">
       </div>
       <label class="check" style="margin-bottom:16px">
-        <input id="exact" name="exact" type="checkbox">
+        <input id="exact" name="exact" type="checkbox" disabled>
         Exact type only
       </label>
       <button class="icon-button" type="reset">Reset filters</button>
@@ -408,10 +408,16 @@ const applyTheme = (mode) => {
   $("theme").textContent = mode === "dark" ? "light" : "dark";
   $("theme").setAttribute("aria-label", "Switch to " + (mode === "dark" ? "light" : "dark") + " theme");
 };
-applyTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+let themeChosen = Boolean(saved);
+applyTheme(saved || (systemDark.matches ? "dark" : "light"));
+systemDark.addEventListener("change", (event) => {
+  if (!themeChosen) applyTheme(event.matches ? "dark" : "light");
+});
 $("theme").addEventListener("click", () => {
   const next = root.dataset.theme === "dark" ? "light" : "dark";
   localStorage.setItem("adwatch-theme", next);
+  themeChosen = true;
   applyTheme(next);
 });
 
@@ -555,10 +561,19 @@ function showStatus(kind, data) {
 }
 
 function hasFilters() {
+  const model = $("model").value.trim();
   return Boolean(
-    $("model").value.trim() || $("holder").value.trim() || state.classes.size
-    || $("since").value || $("due_before").value || $("exact").checked
+    model || $("holder").value.trim() || state.classes.size
+    || $("since").value || $("due_before").value || (model && $("exact").checked)
   );
+}
+
+function syncExact() {
+  const exact = $("exact");
+  const wanted = exact.checked;
+  exact.disabled = !$("model").value.trim();
+  if (exact.disabled) exact.checked = false;
+  return wanted !== exact.checked;
 }
 
 function syncUrl() {
@@ -570,7 +585,8 @@ function syncUrl() {
   if ($("due_before").value) p.set("due_before", $("due_before").value);
   if ($("exact").checked) p.set("exact", "1");
   const query = p.toString();
-  history.replaceState(null, "", query ? "?" + query : location.pathname);
+  const fragment = state.open ? "#" + encodeURIComponent(state.open) : "";
+  history.replaceState(null, "", (query ? "?" + query : location.pathname) + fragment);
 }
 
 async function load({ append = false } = {}) {
@@ -673,6 +689,7 @@ async function openDirective(classNumber) {
     drawer.setAttribute("aria-hidden", "false");
     document.querySelector("main").dataset.detail = "true";
     state.open = classNumber;
+    history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(classNumber));
     for (const row of rowsEl.querySelectorAll("tr")) {
       row.setAttribute("aria-selected", String(row.dataset.key === classNumber));
     }
@@ -690,6 +707,7 @@ function closeDirective() {
   for (const row of rowsEl.querySelectorAll("tr")) row.setAttribute("aria-selected", "false");
   const previous = state.open && rowsEl.querySelector('tr[data-key="' + CSS.escape(state.open) + '"]');
   state.open = null;
+  history.replaceState(null, "", location.pathname + location.search);
   previous?.focus();
 }
 
@@ -698,7 +716,13 @@ document.addEventListener("keydown", (event) => {
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
   if (event.key === "Escape" && $("drawer").dataset.open === "true") { closeDirective(); return; }
   if (typing) return;
-  if (event.key === "/") { event.preventDefault(); $("model").focus(); $("model").select(); }
+  if (event.key === "/") {
+    event.preventDefault();
+    const rail = $("rail-disclosure");
+    if (rail && !rail.open) rail.open = true;
+    $("model").focus();
+    $("model").select();
+  }
   if (event.key === "t") { $("theme").click(); }
 });
 
@@ -709,7 +733,10 @@ const requery = () => {
   clearTimeout(debounce);
   debounce = setTimeout(load, 140);
 };
-$("model").addEventListener("input", requery);
+$("model").addEventListener("input", () => {
+  syncExact();
+  requery();
+});
 $("holder").addEventListener("input", requery);
 $("since").addEventListener("change", requery);
 $("due_before").addEventListener("change", requery);
@@ -742,9 +769,13 @@ if (initial.get("class")) {
     if (button) { state.classes.add(upper); button.setAttribute("aria-pressed", "true"); }
   }
 }
-if (initial.get("exact")) $("exact").checked = true;
+if (initial.get("exact") && $("model").value.trim()) $("exact").checked = true;
+syncExact();
 const urlTheme = initial.get("theme");
-if (urlTheme === "dark" || urlTheme === "light") applyTheme(urlTheme);
+if (urlTheme === "dark" || urlTheme === "light") {
+  applyTheme(urlTheme);
+  themeChosen = true;
+}
 if (matchMedia("(max-width: 860px)").matches) $("rail-disclosure").open = false;
 
 loadStats().catch(() => showStatus("error", "The surface cannot reach its own API."));

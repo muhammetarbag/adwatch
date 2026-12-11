@@ -25,7 +25,7 @@ persists in `localStorage`.
 | `--sunken` | `#F4F1EA` | `#101214` | table header, inputs |
 | `--ink` | `#17191B` | `#E9E6DE` | primary text |
 | `--ink-2` | `#575A57` | `#A5A29A` | secondary text (AA on surface) |
-| `--ink-3` | `#7A7C77` | `#83817A` | meta only, ≥4.5:1 on surface |
+| `--ink-3` | `#5F625F` | `#98958D` | labels and meta; 5.5:1 on sunken, 6.2:1 on surface |
 | `--rule` | `#DCD7CC` | `#2C3033` | hairlines |
 | `--rule-strong` | `#B9B3A6` | `#454A4E` | table header rule, input borders |
 | `--stamp` | `#1F5C57` | `#59B3AC` | links, focus, primary action |

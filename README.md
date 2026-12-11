@@ -7,7 +7,7 @@ EASA and FAA data. One command to mirror a source, one command to check a type.
 
 ```
 $ adwatch check --model A330-941
-655 directive(s) match: model A330-941
+660 directive(s) match: model A330-941
   = published for this type    ~ published for a family that covers it
 2026-0200    = AD   2026-10-20 eff 2026-11-03  AIRBUS S.A.S.  Landing Gear – Tachometer Wiring Harness…
 2026-0194    ~ AD   2026-10-12 eff 2026-10-26  AIRBUS S.A.S.  Aircraft Flight Manual Supplement – Abnorma…
@@ -19,11 +19,12 @@ the published directive before acting on it.
 ```
 
 Narrow to directives written for your exact type — on the same data that is
-655 hits down to 88:
+660 hits down to 93 (counts move as the feeds grow; these are the 2026-12-11
+mirror):
 
 ```
 $ adwatch check --model A330-941 --exact
-88 directive(s) match: model A330-941, exact type only
+93 directive(s) match: model A330-941, exact type only
 ```
 
 Boeing types are certified by the FAA, so EASA lists them under a `US-` number
@@ -180,7 +181,7 @@ replace: rows that disappear upstream disappear locally, so `stats` cannot drift
 
 ```bash
 uv sync --extra dev
-uv run pytest                          # 88 tests, fixtures only, no network
+uv run pytest                          # 91 tests, fixtures only, no network
 uv run ruff check . && uv run ruff format --check .
 ```
 

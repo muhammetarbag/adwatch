@@ -26,6 +26,7 @@ from .store import Store
 
 PROTOCOL_VERSION = "2024-11-05"
 DEFAULT_LIMIT = 50
+CLASSES = frozenset({"AD", "EAD", "ADR", "PAD"})
 SERVER_NAME = "adwatch"
 SERVER_VERSION = "0.2.0"
 
@@ -141,6 +142,9 @@ def _classes(arguments: dict[str, Any]) -> frozenset[str]:
     names = {part.strip().upper() for part in parts if part.strip()}
     if not names:
         raise InvalidParams("class needs at least one publication class (AD, EAD, ADR, PAD)")
+    unknown = names - CLASSES
+    if unknown:
+        raise InvalidParams(f"unknown class {', '.join(sorted(unknown))} (AD, EAD, ADR, PAD)")
     return frozenset(names)
 
 

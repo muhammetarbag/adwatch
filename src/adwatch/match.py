@@ -38,7 +38,7 @@ class Query:
             parts.append(f"issued since {self.since.isoformat()}")
         if self.due_before:
             parts.append(f"effective on or before {self.due_before.isoformat()}")
-        if self.exact:
+        if self.exact and self.model:
             parts.append("exact type only")
         return ", ".join(parts) or "everything"
 

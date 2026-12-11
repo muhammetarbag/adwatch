@@ -75,3 +75,9 @@ def test_query_describe() -> None:
     assert Query(model="A320").describe() == "model A320"
     assert Query().describe() == "everything"
     assert Query(due_before=date(2026, 1, 1)).describe() == "effective on or before 2026-01-01"
+
+
+def test_describe_ignores_exact_without_a_model() -> None:
+    """`exact` narrows a type; with no type it narrows nothing, so it is not said."""
+    assert Query(exact=True).describe() == "everything"
+    assert Query(model="A320", exact=True).describe() == "model A320, exact type only"
