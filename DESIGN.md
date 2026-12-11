@@ -77,8 +77,12 @@ micro-label is the deck's voice; the letter size stays legible.
 - Drawer, 468px: a column of the shell, not an overlay, so the list stays
   readable. Its header sits on `--raised`; its body is a label/value table with
   hairline separators, like the lab's component inspector.
-- Below 1180px the drawer becomes a full-width panel; below 860px the rail
-  collapses into a `FILTERS / SHOW` disclosure above the table.
+- Below 1180px the drawer becomes a panel that leaves the rail visible; below
+  860px the rail collapses into a `FILTERS / SHOW` disclosure above the table and
+  the record takes the whole screen as its own surface, never anchored under a
+  header that may have wrapped to two rows. `Close` and `/` both return to the
+  filters, because a full-screen record is exactly where a reader wonders how to
+  search something else.
 
 ## Table
 

@@ -375,7 +375,14 @@ main:not([data-detail="true"]) .drawer { visibility: hidden; }
   .rail details[open] > summary { border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
   .register { min-height: 70vh; }
   .tablewrap { overflow-x: auto; }
-  .drawer { left: 0; }
+  .drawer {
+    position: fixed; inset: 0; left: 0; top: 0; width: auto;
+    z-index: 30; border-left: 0; transform: none;
+    background: var(--surface);
+  }
+  .drawer > header { position: sticky; top: 0; z-index: 1; }
+  .drawer .close { min-height: 40px; padding: 0 18px; }
+  .drawer .body { padding-bottom: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -464,7 +471,8 @@ main:not([data-detail="true"]) .drawer { visibility: hidden; }
   <header>
     <span class="number" id="d-number"></span>
     <span class="class-tag" id="d-class"></span>
-    <button class="icon-button close" type="button" id="d-close">Close</button>
+    <button class="icon-button close" type="button" id="d-close"
+            title="Close the record and go back to the filters" aria-label="Close the record">Close</button>
   </header>
   <div class="body">
     <h3 id="d-subject"></h3>
@@ -815,6 +823,8 @@ document.addEventListener("keydown", (event) => {
   if (typing) return;
   if (event.key === "/") {
     event.preventDefault();
+    // "/" always means "search something else", so it gives the record back first
+    if ($("drawer").dataset.open === "true") closeDirective();
     const rail = $("rail-disclosure");
     if (rail && !rail.open) rail.open = true;
     $("model").focus();
