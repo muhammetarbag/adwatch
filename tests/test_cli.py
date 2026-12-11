@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from adwatch.cli import main
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sample_easa.json"
@@ -18,7 +20,7 @@ def test_update_then_check(tmp_path: Path, capsys) -> None:
     db = tmp_path / "mirror.db"
     seed(db)
     captured = capsys.readouterr()
-    assert "3 directives mirrored" in captured.out
+    assert "easa 3 directives" in captured.out
 
     assert main(["check", "--db", str(db), "--model", "A330-841"]) == 0
     out = capsys.readouterr().out
@@ -66,6 +68,22 @@ def test_check_limit(tmp_path: Path, capsys) -> None:
     assert "... 2 more" in capsys.readouterr().out
 
 
+def test_negative_limit_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        main(["check", "--db", str(tmp_path / "m.db"), "--limit", "-5"])
+
+
+def test_check_due_before(tmp_path: Path, capsys) -> None:
+    db = tmp_path / "mirror.db"
+    seed(db)
+    capsys.readouterr()
+
+    assert main(["check", "--db", str(db), "--due-before", "2026-10-20"]) == 0
+    out = capsys.readouterr().out
+    assert "BR-2026-10-01" in out
+    assert "2026-0200" not in out
+
+
 def test_check_exact_drops_family_coverage(tmp_path: Path, capsys) -> None:
     db = tmp_path / "mirror.db"
     seed(db)
@@ -109,17 +127,33 @@ def test_stats(tmp_path: Path, capsys) -> None:
     assert "EAD" in out
 
 
-def test_update_rejects_file_plus_source(tmp_path: Path, capsys) -> None:
-    code = main(
-        [
-            "update",
-            "--db",
-            str(tmp_path / "m.db"),
-            "--file",
-            str(FIXTURE),
-            "--source",
-            "https://example.invalid/archive.json",
-        ]
-    )
-    assert code == 1
-    assert "either --file or --source" in capsys.readouterr().err
+def test_update_file_wins_over_source(tmp_path: Path, capsys) -> None:
+    db = tmp_path / "m.db"
+    assert main(["update", "--db", str(db), "--file", str(FIXTURE), "--source", "all"]) == 0
+    out = capsys.readouterr().out
+    assert "easa 3 directives" in out
+    assert "faa " not in out
+
+
+def test_sources_do_not_erase_each_other(tmp_path: Path, capsys) -> None:
+    db = tmp_path / "m.db"
+    seed(db)
+    capsys.readouterr()
+
+    from adwatch.models import Directive
+    from adwatch.store import Store
+
+    faa_rows = [
+        Directive(
+            class_number="AD2026-25-03",
+            ad_class="AD",
+            subject="Rotor pitch rod inspection",
+            holder="Airbus Helicopters",
+            models=("AS350B",),
+        )
+    ]
+    store = Store(db)
+    store.sync(faa_rows, origin="faa", source="test")
+
+    assert len(store.all_directives()) == 4
+    assert store.origin_counts() == {"easa": 3, "faa": 1}

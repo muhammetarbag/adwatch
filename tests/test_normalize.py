@@ -83,6 +83,18 @@ def test_match_kind_separates_exact_from_family() -> None:
     assert match_kind("", models) is None
 
 
+def test_boeing_prefix_is_optional() -> None:
+    assert "737-800" in search_keys("B737-800")
+    assert "737-800" in search_keys("b737-800")
+    assert model_matches("B737-800", ("737-800",))
+    assert model_matches("737-800", ("B737-800",))
+
+
+def test_other_leading_letters_are_kept() -> None:
+    assert search_keys("A320") == ("A320",)
+    assert search_keys("Bell 505") == ("BELL 505",)
+
+
 def test_holder_matches_tokens() -> None:
     holder = "ROLLS-ROYCE DEUTSCHLAND Ltd & Co KG"
     assert holder_matches("ROLLS-ROYCE", holder)

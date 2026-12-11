@@ -23,6 +23,7 @@ class Query:
     model: str | None = None
     classes: frozenset[str] = frozenset()
     since: date | None = None
+    due_before: date | None = None
     exact: bool = False
 
     def describe(self) -> str:
@@ -35,6 +36,8 @@ class Query:
             parts.append("class " + ",".join(sorted(self.classes)))
         if self.since:
             parts.append(f"issued since {self.since.isoformat()}")
+        if self.due_before:
+            parts.append(f"effective on or before {self.due_before.isoformat()}")
         if self.exact:
             parts.append("exact type only")
         return ", ".join(parts) or "everything"
@@ -45,6 +48,10 @@ def matches(directive: Directive, query: Query) -> bool:
     if query.classes and directive.ad_class.upper() not in query.classes:
         return False
     if query.since is not None and (directive.issue_date or date.min) < query.since:
+        return False
+    if query.due_before is not None and (
+        directive.effective_date is None or directive.effective_date > query.due_before
+    ):
         return False
     if query.holder and not holder_matches(query.holder, directive.holder):
         return False

@@ -1,0 +1,23 @@
+{
+  "count": 2,
+  "results": [
+    {
+      "document_number": "2026-25158",
+      "title": "Airworthiness Directives; Airbus Helicopters",
+      "publication_date": "2026-12-10",
+      "effective_on": "2027-01-15",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25158/airworthiness-directives-airbus-helicopters",
+      "abstract": "The FAA is superseding Airworthiness Directive (AD) 2022-01-01, which applied to all Airbus Helicopters Model AS350B, AS350BA, and AS355E helicopters. This AD retains all the actions of AD 2022-01-01.",
+      "docket_ids": ["Docket No. FAA-2026-7231", "AD 2026-25-03"]
+    },
+    {
+      "document_number": "2026-25159",
+      "title": "Airworthiness Directives; Bell Textron Canada Limited Helicopters",
+      "publication_date": "2026-12-10",
+      "effective_on": null,
+      "html_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25159/airworthiness-directives-bell-textron",
+      "abstract": "The FAA is adopting a new airworthiness directive (AD) for certain Bell Textron Canada Limited Model 505 helicopters. This AD requires a one-time inspection.",
+      "docket_ids": ["Docket No. FAA-2026-7232", "Project Identifier MCAI-2026-00112-R"]
+    }
+  ]
+}

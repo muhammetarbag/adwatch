@@ -15,6 +15,7 @@ _DASHES = "\u2010\u2011\u2012\u2013\u2014\u2212\u2015"
 _WHITESPACE = re.compile(r"\s+")
 _PAREN = re.compile(r"\(([^)]*)\)")
 _BOUNDARY = frozenset("- (/,")
+_BOEING_PREFIX = re.compile(r"^B(?=\d{3})")
 
 
 def fold(text: str) -> str:
@@ -65,6 +66,10 @@ def search_keys(model: str) -> tuple[str, ...]:
     outer = _WHITESPACE.sub(" ", _PAREN.sub(" ", base)).strip()
     if outer and outer != base:
         keys.append(outer)
+    # FAA publishes "737-800" where engineers write "B737-800".
+    stripped = _BOEING_PREFIX.sub("", base)
+    if stripped != base:
+        keys.append(stripped)
     return tuple(dict.fromkeys(key for key in keys if key))
 
 

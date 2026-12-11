@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from datetime import date
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .faa import load_faa
 from .match import Query, select
 from .models import Directive
 from .normalize import match_kind
@@ -41,6 +43,16 @@ def _classes_arg(text: str) -> frozenset[str]:
     if not names:
         raise argparse.ArgumentTypeError("give at least one publication class")
     return frozenset(names)
+
+
+def _limit_arg(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"expected an integer, got {text!r}") from exc
+    if value < 0:
+        raise argparse.ArgumentTypeError("limit cannot be negative; use 0 for all rows")
+    return value
 
 
 def _clip(text: str, width: int) -> str:
@@ -80,17 +92,31 @@ def _as_dict(directive: Directive, kind: str | None) -> dict[str, Any]:
 
 
 def cmd_update(args: argparse.Namespace) -> int:
-    if args.file and args.source != EASA_ARCHIVE_URL:
-        print("adwatch: use either --file or --source, not both", file=sys.stderr)
-        return EXIT_PROBLEM
-    path = Path(args.file) if args.file else None
-    source = str(path) if path is not None else args.source
-    directives = load_easa(path, url=args.source)
     store = Store(args.db)
-    inserted, removed, total = store.sync(directives, source=source)
-    print(f"{total} directives mirrored ({inserted} new, {removed} withdrawn)")
+    jobs: list[tuple[str, str, list[Directive]]] = []
+
+    if args.file:
+        path = Path(args.file)
+        jobs.append(("easa", str(path), load_easa(path)))
+    else:
+        if args.source in ("easa", "all"):
+            jobs.append(("easa", args.url, load_easa(url=args.url)))
+        if args.source in ("faa", "all"):
+            jobs.append(("faa", "federalregister.gov", load_faa(pages=args.faa_pages)))
+
+    for origin, source, directives in jobs:
+        inserted, removed, total = store.sync(directives, origin=origin, source=source)
+        print(f"{origin:<4} {total} directives ({inserted} new, {removed} withdrawn)")
     print(f"database: {store.path}")
     return EXIT_OK
+
+
+def cmd_mcp(args: argparse.Namespace) -> int:
+    if args.db is not None:
+        os.environ["ADWATCH_DB"] = str(args.db)
+    from .mcp import main as mcp_main
+
+    return mcp_main()
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -99,6 +125,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         model=args.model,
         classes=args.klass or frozenset(),
         since=args.since,
+        due_before=args.due_before,
         exact=args.exact,
     )
     store = Store(args.db)
@@ -165,6 +192,9 @@ def cmd_stats(args: argparse.Namespace) -> int:
     meta = store.meta()
 
     print(f"directives : {total}")
+    for origin, count in store.origin_counts().items():
+        print(f"  {origin:<5} {count:>7}")
+    print("by class   :")
     for name, count in counts.items():
         print(f"  {name:<5} {count:>7}")
     print(f"database   : {store.path}")
@@ -196,9 +226,20 @@ def build_parser() -> argparse.ArgumentParser:
         sub.set_defaults(handler=handler)
         return sub
 
-    update = add("update", "download the published archive into the local mirror", cmd_update)
-    update.add_argument("--source", default=EASA_ARCHIVE_URL, help="archive URL")
-    update.add_argument("--file", default=None, help="read a saved archive instead of downloading")
+    update = add("update", "mirror published directives into the local database", cmd_update)
+    update.add_argument(
+        "--source",
+        choices=("easa", "faa", "all"),
+        default="easa",
+        help="which authority to mirror (default: easa)",
+    )
+    update.add_argument("--url", default=EASA_ARCHIVE_URL, help="EASA archive URL")
+    update.add_argument(
+        "--file", default=None, help="read a saved EASA archive instead of downloading"
+    )
+    update.add_argument(
+        "--faa-pages", type=int, default=5, help="Federal Register pages of 100 to fetch"
+    )
 
     check = add("check", "list directives that apply to an aircraft", cmd_check)
     check.add_argument("--model", default=None, help="type designation, e.g. A320-214")
@@ -214,17 +255,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--since", type=_date_arg, default=None, help="only directives issued on or after"
     )
     check.add_argument(
+        "--due-before",
+        type=_date_arg,
+        default=None,
+        help="only directives effective on or before",
+    )
+    check.add_argument(
         "--exact",
         action="store_true",
         help="only directives published for the exact type, not a covering family",
     )
-    check.add_argument("--limit", type=int, default=50, help="rows to print; 0 for all")
+    check.add_argument("--limit", type=_limit_arg, default=50, help="rows to print; 0 for all")
     check.add_argument("--json", action="store_true", help="machine-readable output")
 
     show = add("show", "print one directive in full", cmd_show)
     show.add_argument("class_number", help="publication number, e.g. 2026-0203")
 
     add("stats", "summarise the local mirror", cmd_stats)
+    add("mcp", "serve MCP over stdio for agent integration", cmd_mcp)
     return parser
 
 

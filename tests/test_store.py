@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from adwatch.models import Directive
@@ -38,6 +39,44 @@ def test_class_counts(tmp_path: Path, directives: list[Directive]) -> None:
     store = Store(tmp_path / "mirror.db")
     store.sync(directives)
     assert store.class_counts() == {"AD": 2, "EAD": 1}
+
+
+def test_same_number_from_two_sources_coexist(tmp_path: Path) -> None:
+    store = Store(tmp_path / "mirror.db")
+    shared = "SHARED-1"
+    store.sync(
+        [Directive(class_number=shared, ad_class="AD", subject="easa", holder="H", models=("M",))],
+        origin="easa",
+    )
+    store.sync(
+        [Directive(class_number=shared, ad_class="AD", subject="faa", holder="H", models=("M",))],
+        origin="faa",
+    )
+    assert store.origin_counts() == {"easa": 1, "faa": 1}
+    assert len(store.all_directives()) == 2
+
+
+def test_old_schema_is_rebuilt(tmp_path: Path) -> None:
+    path = tmp_path / "old.db"
+    connection = sqlite3.connect(path)
+    connection.executescript(
+        """
+        CREATE TABLE directives (
+            class_number TEXT PRIMARY KEY, ad_class TEXT NOT NULL,
+            issue_date TEXT NOT NULL DEFAULT '', effective_date TEXT NOT NULL DEFAULT '',
+            subject TEXT NOT NULL, holder TEXT NOT NULL,
+            models TEXT NOT NULL DEFAULT '', documents TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        INSERT INTO directives VALUES ('OLD-1', 'AD', '', '', 'subject', 'Holder', 'Model', '');
+        """
+    )
+    connection.commit()
+    connection.close()
+
+    store = Store(path)
+    assert [d.class_number for d in store.all_directives()] == ["OLD-1"]
+    assert store.origin_counts() == {"easa": 1}
 
 
 def test_memory_database(directives: list[Directive]) -> None:

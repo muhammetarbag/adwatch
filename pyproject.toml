@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "adwatch"
-version = "0.1.0"
+version = "0.2.0"
 description = "Which airworthiness directives apply to an aircraft, answered from published EASA data"
 readme = "README.md"
 license = "MIT"

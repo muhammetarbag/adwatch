@@ -48,6 +48,19 @@ def test_since_filter(directives: list[Directive]) -> None:
     assert numbers(select(directives, Query(since=date(2026, 10, 25)))) == ["2026-0203"]
 
 
+def test_due_before_filter(directives: list[Directive]) -> None:
+    assert numbers(select(directives, Query(due_before=date(2026, 10, 20)))) == ["BR-2026-10-01"]
+    assert numbers(select(directives, Query(due_before=date(2026, 11, 4)))) == [
+        "2026-0200",
+        "BR-2026-10-01",
+    ]
+
+
+def test_due_before_drops_rows_without_effective_date() -> None:
+    directive = Directive(class_number="X-1", ad_class="AD", subject="s", holder="H", models=("M",))
+    assert matches(directive, Query(due_before=date(2026, 1, 1))) is False
+
+
 def test_filters_combine(directives: list[Directive]) -> None:
     query = Query(holder="AIRBUS", model="A330-941", classes=frozenset({"AD"}))
     assert numbers(select(directives, query)) == ["2026-0200"]
@@ -61,3 +74,4 @@ def test_since_treats_missing_dates_as_oldest() -> None:
 def test_query_describe() -> None:
     assert Query(model="A320").describe() == "model A320"
     assert Query().describe() == "everything"
+    assert Query(due_before=date(2026, 1, 1)).describe() == "effective on or before 2026-01-01"

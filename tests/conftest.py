@@ -21,3 +21,8 @@ def payload() -> dict:
 @pytest.fixture
 def directives(payload: dict) -> list[Directive]:
     return parse_easa(payload)
+
+
+@pytest.fixture
+def faa_payload() -> dict:
+    return json.loads((FIXTURES / "sample_faa.json").read_text(encoding="utf-8"))

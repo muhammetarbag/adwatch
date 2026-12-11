@@ -1,7 +1,9 @@
 # adwatch
 
 Which airworthiness directives apply to an aircraft, answered from published
-EASA data. One command to mirror the archive, one command to check a type.
+EASA and FAA data. One command to mirror a source, one command to check a type.
+
+![adwatch checking a type](docs/demo.gif)
 
 ```
 $ adwatch check --model A330-941
@@ -24,41 +26,53 @@ $ adwatch check --model A330-941 --exact
 88 directive(s) match: model A330-941, exact type only
 ```
 
+Boeing types are certified by the FAA, so EASA lists them under a `US-` number
+and writes the designation `737-800`. `B737-800` is accepted for that:
+
+```
+$ adwatch check --model B737-800 --limit 2
+560 directive(s) match: model B737-800
+US-2026-20-14  = AD   2026-10-21 eff 2026-11-23  BOEING  Stabilizers - Horizontal Stabilizer Pivot Hinges…
+US-2026-20-13  = AD   2026-10-21 eff 2026-11-23  BOEING  Equipment/Furnishings - Passenger Service Unit…
+... 558 more (--limit 0 shows all)
+```
+
 ## What it does
 
-- Mirrors the EASA archive export (**17 000+ publications**: AD, EAD, ADR, PAD)
+- Mirrors the EASA archive export (**17,454 publications**: AD, EAD, ADR, PAD)
   into a single local SQLite file.
+- Mirrors FAA airworthiness directives from the Federal Register API into the
+  same file, keyed by the AD number carried in `docket_ids`. This is the recent
+  American feed; EASA already lists validated FAA directives under `US-` numbers.
+- Keeps the two sources independent: refreshing one never deletes the other.
 - Matches a type designation against the published applicability list, folding
-  case, dash variants, spacing and split family labels (`A330/A330-841`).
+  case, dash variants, spacing, split family labels (`A330/A330-841`) and the
+  Boeing `B` prefix.
 - Marks each hit `=` when the type itself was published and `~` when a covering
   family label was, so a family-wide directive is not mistaken for a type-specific
   one.
-- Filters by approval holder, publication class, issue date and exact type.
-- Prints the classification you need to find the directive in the official
-  source, and the document link.
+- Filters by approval holder, publication class, issue date, exact type and
+  effective date (`--due-before`).
+- Serves the same lookups to agents over MCP with `adwatch mcp`.
 
 ## What it does not do
 
-**This is a lookup tool, not a compliance record.** The archive states *which
-type designations* a directive was raised against. It does not carry serial
-number ranges, mod state (pre/post SB), or embodiment status — those live in the
+**This is a lookup tool, not a compliance record.** The sources state *which
+type designations* a directive was raised against. Neither carries serial number
+ranges, mod state (pre/post SB), or embodiment status — those live in the
 directive text and the aircraft's records. A hit means "this publication is
 written for your type, go read it", never "this aircraft is in compliance".
 
-It is not an approved data source. The approved source is
-[ad.easa.europa.eu](https://ad.easa.europa.eu/). If this tool and EASA disagree,
-EASA is right.
+It is not an approved data source. The approved source is the authority's own
+publication: [ad.easa.europa.eu](https://ad.easa.europa.eu/) for EASA, the FAA's
+published directive for FAA. If this tool and the authority disagree, the
+authority is right.
 
-**Coverage is EASA state-of-design.** Directives for products certified by
-another authority (Boeing, for example) are published by that authority and
-generally reach Europe through validation, not as a fresh EASA directive. So:
-
-```
-$ adwatch check --model B737-800
-0 directive(s) match: model B737-800
-```
-
-is expected, not a bug. FAA directives are on the roadmap.
+**Coverage follows what each authority publishes.** The EASA archive already
+lists FAA directives that have been validated for Europe, under `US-` numbers.
+The Federal Register source adds the recent American feed, not a substitution for
+it. A type that returns nothing here may still have directives — check the
+authority's own register before concluding anything.
 
 ## Install
 
@@ -73,13 +87,17 @@ Python 3.11 or newer. No runtime dependencies.
 ## Use
 
 ```bash
-adwatch update                      # mirror the archive (~10 MB, weekly is plenty)
-adwatch stats                       # what is in the mirror
-adwatch check --model A320-214      # does anything apply to this type?
+adwatch update                      # EASA archive (~10 MB, weekly is plenty)
+adwatch update --source faa         # FAA from the Federal Register
+adwatch update --source all         # both
+adwatch stats                       # what is in the mirror, per source
+adwatch check --model A320-214
 adwatch check --model A330-941 --exact
-adwatch check --model A320-214 --holder AIRBUS --class AD --since 2026-01-01
+adwatch check --model B737-800 --holder BOEING --class AD
+adwatch check --model A320-214 --since 2026-01-01 --due-before 2026-12-31
 adwatch show 2026-0203              # one publication in full
 adwatch check --model A320 --json   # machine-readable, includes match kind
+adwatch mcp                         # MCP over stdio
 ```
 
 The mirror lives at `$XDG_DATA_HOME/adwatch/adwatch.db`. Override with
@@ -87,14 +105,14 @@ The mirror lives at `$XDG_DATA_HOME/adwatch/adwatch.db`. Override with
 
 ## Matching rules
 
-Designations in the archive are inconsistent, so the comparison is deliberately
+Designations in the sources are inconsistent, so the comparison is deliberately
 narrow and explainable:
 
 | Published | Query | Result | Why |
 |---|---|---|---|
 | `A330/A330-841` | `A330-841` | `=` | published verbatim |
-| `A330/A330-841` | `A330` | `=` | published verbatim |
 | `A330/A330-841` | `A330-941` | `~` | covered by the `A330` family label |
+| `737-800` | `B737-800` | `=` | the Boeing `B` prefix is optional |
 | `A3200` | `A320` | no match | prefix does not end on a token boundary |
 | `EMB-505 (Phenom 300)` | `Phenom 300` | `=` | parenthesised name is indexed separately |
 | `TRENT 1000-AE3` | `ROLLS-ROYCE` | no match | holder matching is separate from model |
@@ -102,19 +120,32 @@ narrow and explainable:
 Holder matching is token-based and loose (`AIRBUS` finds both `AIRBUS S.A.S.`
 and `AIRBUS HELICOPTERS`), so pair it with `--model` to narrow down.
 
-## How a mirror update works
+## MCP
 
-`adwatch update` is a full replace, not an append: rows present in the local
-file but absent from the archive are deleted, so `stats` never drifts from the
-source. The download is one GET, no key, no scraping.
+`adwatch mcp` speaks newline-delimited JSON-RPC 2.0 over stdin/stdout and exposes
+`check`, `show` and `stats`. Protocol frames go to stdout, diagnostics to stderr.
+
+```json
+{"mcpServers": {"adwatch": {"command": "adwatch", "args": ["mcp"]}}}
+```
+
+## Updating a mirror
+
+Each source is replaced independently, so `--source faa` never deletes EASA rows
+and `--source easa` never deletes FAA rows. Within a source the update is a full
+replace: rows that disappear upstream disappear locally, so `stats` cannot drift.
 
 ## Roadmap
 
-- [ ] FAA directives from the Federal Register API
-- [ ] due-date window (`--effective-before`, `--due-within`)
-- [ ] read the directive PDF and extract serial-number applicability where stated
-- [ ] `adwatch mcp` — expose `check` and `show` as MCP tools for agents
+- [ ] serial-number applicability extracted from the directive text where stated
 - [ ] `adwatch diff` — what was published since the last mirror update
+- [ ] pagination and rate-limit handling for larger FAA backfills
+
+## Rebuilding the demo GIF
+
+```bash
+vhs docs/demo.tape
+```
 
 ## Licence
 
