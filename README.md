@@ -108,8 +108,11 @@ adwatch check --model A320-214
 adwatch check --model A330-941 --exact
 adwatch check --model B737-800 --holder BOEING --class AD
 adwatch check --model A320-214 --since 2026-01-01 --due-before 2026-12-31
+adwatch check -q "landing gear"     # words from the subject or abstract
+adwatch check --model A320 --proposed   # include PAD and ADR, which are not in force
+adwatch check --model A320-214 --format csv   # csv, md, json or table
 adwatch show 2026-0203              # one publication in full
-adwatch check --model A320 --json   # machine-readable, includes match kind
+adwatch show 2021-0139              # resolves to the newest revision on file
 adwatch mcp                         # MCP over stdio
 adwatch serve --open                # the register in a browser
 ```
@@ -132,6 +135,10 @@ adwatch serve --port 9000           # somewhere else
 
 - Filters by type, holder, class, issue date and effective date, with the
   `=` / `~` distinction kept visible in its own column.
+- Free-text search over subject, abstract, holder and designations; every word
+  has to appear.
+- Proposed (`PAD`) and under-review (`ADR`) publications are hidden until you ask
+  for them, because none of them is in force yet.
 - Every query is a URL: `/?model=A320-214&due_before=2027-01-01` can be bookmarked
   or pasted to a colleague, and `#2026-0176` opens that record.
 - Keyboard: `/` focuses the type field, arrow keys walk the rows, `Enter` opens a
@@ -157,12 +164,28 @@ narrow and explainable:
 Holder matching is token-based and loose (`AIRBUS` finds both `AIRBUS S.A.S.`
 and `AIRBUS HELICOPTERS`), so pair it with `--model` to narrow down.
 
+## What a row carries
+
+- **Revision.** `2021-0139R2` is revision 2 of `2021-0139`. The badge and
+  `show 2021-0139` both resolve to the newest revision in the mirror, because the
+  archive ships only the current one.
+- **State.** A publication is in force when it carries an effective date. Every
+  `PAD` and `ADR` row in the archive is without one, so those 203 rows are marked
+  out of force and kept out of results unless asked for.
+- **One rule, one row.** EASA republishes foreign directives under its own
+  numbering (`US-2026-25-03` for FAA `AD 2026-25-03`). Both sources collapse to a
+  single row: EASA contributes the subject and dates, the Federal Register adds
+  its abstract as a summary and its own link. 98 rows are merged today.
+- **Summary.** Federal Register records have no short subject, so the abstract is
+  stored as `summary` and the row's subject is its first sentence. The drawer
+  labels it; nothing pretends an abstract is a title.
+
 ## MCP
 
 `adwatch mcp` speaks newline-delimited JSON-RPC 2.0 over stdin/stdout and exposes
 `check`, `show` and `stats`. `check` takes the same filters as the CLI — `model`,
-`holder`, `class`, `since`, `due_before`, `exact`, `limit`. Protocol frames go to
-stdout, diagnostics to stderr.
+`holder`, `class`, `since`, `due_before`, `exact`, `text`, `proposed`, `limit`.
+Protocol frames go to stdout, diagnostics to stderr.
 
 ```json
 {"mcpServers": {"adwatch": {"command": "adwatch", "args": ["mcp"]}}}
@@ -174,17 +197,23 @@ Each source is replaced independently, so `--source faa` never deletes EASA rows
 and `--source easa` never deletes FAA rows. Within a source the update is a full
 replace: rows that disappear upstream disappear locally, so `stats` cannot drift.
 
+That replace is guarded: if a source returns fewer than 80% of the rows already
+mirrored, `update` refuses and exits non-zero rather than wiping the mirror on a
+truncated or half-broken fetch. `--force` accepts it. `update` also reports what
+changed — new, changed, withdrawn — and stores the same line under `delta:`.
+
 ## Roadmap
 
 - [ ] serial-number applicability extracted from the directive text where stated
-- [ ] `adwatch diff` — what was published since the last mirror update
+- [ ] the FAA's own subject line, which needs the Dynamic Regulatory System: the
+      Federal Register only publishes the abstract
 - [ ] pagination and rate-limit handling for larger FAA backfills
 
 ## Development
 
 ```bash
 uv sync --extra dev
-uv run pytest                          # 91 tests, fixtures only, no network
+uv run pytest                          # 109 tests, fixtures only, no network
 uv run ruff check . && uv run ruff format --check .
 ```
 

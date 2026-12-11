@@ -99,6 +99,23 @@ opacity, never a centred spinner. Empty state teaches the query vocabulary with
 three examples under a `START` eyebrow. Errors say what failed and what to do: a
 stale mirror says `run adwatch update`.
 
+## Record state
+
+Three facts ride on the row without widening the table:
+
+- a revision badge, `sup.rev` in `--stamp` at 9px, sits after the number
+  (`2026-0144` + `R1`), because the mirror ships only the current revision and the
+  number alone does not say one exists
+- a publication that is not in force gets its class pill dashed and `--ink-3`, so
+  `PAD` and `ADR` read as drafts rather than rules
+- the drawer's state line (`#d-state`, mono, uppercase, `--signal`) says
+  `not in force · revision 1 of 2026-0144 · superseded by …` in that order
+
+Measured against their backgrounds: revision 5.21:1, state 5.67:1, summary
+8.59:1. `#d-summary` holds the Federal Register abstract at 0.8125rem/1.55 in
+`--ink-2`, capped at 9.5em with its own scroll, because an abstract is context
+rather than the answer.
+
 ## Browser surfaces
 
 Selection tinted from `--stamp` at 26%, `caret-color: var(--stamp)`,

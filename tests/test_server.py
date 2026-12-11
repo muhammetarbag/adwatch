@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -171,3 +172,62 @@ def test_exact_without_a_model_changes_nothing(db: Path) -> None:
     payload = json.loads(body)
     assert payload["total"] == 3
     assert payload["summary"] == "everything"
+
+
+def test_search_finds_words_from_the_subject(db: Path) -> None:
+    with running(db) as base:
+        status, body = get(base, "/api/search", {"q": "landing gear"})
+    payload = json.loads(body)
+    assert status == 200
+    assert [row["class_number"] for row in payload["results"]] == ["BR-2026-10-01"]
+    assert payload["summary"].startswith("text 'landing gear'")
+
+
+def test_proposed_rows_are_hidden_unless_asked(tmp_path: Path, directives: list[Directive]) -> None:
+    path = tmp_path / "mirror.db"
+    Store(path).sync(
+        [
+            *directives,
+            Directive(
+                class_number="26-130",
+                ad_class="PAD",
+                subject="Fuel pump - inspection",
+                holder="AIRBUS",
+                models=("A330",),
+                issue_date=date(2026, 10, 26),
+            ),
+        ]
+    )
+
+    with running(path) as base:
+        _, plain = get(base, "/api/search", {"model": "A330"})
+        _, asked = get(base, "/api/search", {"model": "A330", "proposed": "1"})
+    assert "26-130" not in plain
+    asked_rows = json.loads(asked)["results"]
+    proposed = [row for row in asked_rows if row["class_number"] == "26-130"]
+    assert proposed and proposed[0]["in_force"] is False
+
+
+def test_directive_carries_the_revision_state(tmp_path: Path, directives: list[Directive]) -> None:
+    path = tmp_path / "mirror.db"
+    Store(path).sync(
+        [
+            *directives,
+            Directive(
+                class_number="ES-01-00R1",
+                ad_class="AD",
+                subject="Older revision",
+                holder="AIRBUS",
+                models=("A330",),
+                effective_date=date(2026, 11, 1),
+            ),
+        ]
+    )
+
+    with running(path) as base:
+        status, body = get(base, "/api/directive/ES-01-00R1")
+    payload = json.loads(body)
+    assert status == 200
+    assert payload["revision"] == 1
+    assert payload["base_number"] == "ES-01-00"
+    assert payload["in_force"] is True

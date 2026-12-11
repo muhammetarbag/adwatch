@@ -15,6 +15,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .models import Directive
 from .normalize import holder_of, models_of
 
@@ -93,7 +94,9 @@ def fetch(url: str = EASA_ARCHIVE_URL, *, timeout: float = 120.0) -> bytes:
     """Download an archive export."""
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "adwatch/0.2.0 (+https://github.com/muhammetarbag/adwatch)"},
+        headers={
+            "User-Agent": f"adwatch/{__version__} (+https://github.com/muhammetarbag/adwatch)"
+        },
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

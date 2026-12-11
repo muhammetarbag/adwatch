@@ -238,6 +238,24 @@ td.cls span {
 td.date { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.6875rem; color: var(--ink-3); }
 td.holder { color: var(--ink-2); font-size: 0.75rem; }
 td.subject { color: var(--ink); }
+td.num sup.rev {
+  margin-left: 5px;
+  font-size: 0.5625rem;
+  letter-spacing: 0.06em;
+  color: var(--stamp);
+  vertical-align: 1px;
+}
+td.cls.draft, td.cls.draft span { color: var(--ink-3); }
+td.cls.draft span { border-style: dashed; }
+#d-summary {
+  margin: 0 0 14px;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-height: 9.5em;
+  overflow: auto;
+}
+#d-state { margin: 0 0 14px; font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--signal); }
 .due {
   display: inline-block; margin-left: 7px; padding: 2px 6px;
   font: 500 0.6875rem/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
@@ -407,6 +425,10 @@ main:not([data-detail="true"]) .drawer { visibility: hidden; }
         <label for="holder">Approval holder</label>
         <input id="holder" name="holder" type="text" placeholder="AIRBUS" spellcheck="false">
       </div>
+      <div class="field" style="margin-bottom:14px">
+        <label for="q">Any word</label>
+        <input id="q" name="q" type="search" placeholder="landing gear" spellcheck="false">
+      </div>
       <fieldset class="chips" id="classes" style="margin-bottom:14px">
         <legend style="width:100%;margin-bottom:6px">Class</legend>
         <button type="button" data-class="AD" aria-pressed="false">AD</button>
@@ -422,9 +444,13 @@ main:not([data-detail="true"]) .drawer { visibility: hidden; }
         <label for="due_before">Effective by</label>
         <input id="due_before" name="due_before" type="date">
       </div>
-      <label class="check" style="margin-bottom:16px">
+      <label class="check" style="margin-bottom:8px">
         <input id="exact" name="exact" type="checkbox" disabled>
         Exact type only
+      </label>
+      <label class="check" style="margin-bottom:16px">
+        <input id="proposed" name="proposed" type="checkbox">
+        Include proposed
       </label>
       <button class="icon-button" type="reset">Reset filters</button>
     </form>
@@ -476,6 +502,8 @@ main:not([data-detail="true"]) .drawer { visibility: hidden; }
   </header>
   <div class="body">
     <h3 id="d-subject"></h3>
+    <p id="d-state" hidden></p>
+    <p id="d-summary" hidden></p>
     <dl>
       <dt>Holder</dt><dd id="d-holder"></dd>
       <dt>Issued</dt><dd class="mono" id="d-issued"></dd>
@@ -557,6 +585,8 @@ function queryString(offset) {
   if ($("since").value) p.set("since", $("since").value);
   if ($("due_before").value) p.set("due_before", $("due_before").value);
   if ($("exact").checked) p.set("exact", "1");
+  if ($("q").value.trim()) p.set("q", $("q").value.trim());
+  if ($("proposed").checked) p.set("proposed", "1");
   p.set("limit", "50");
   p.set("offset", String(offset));
   return p.toString();
@@ -596,8 +626,18 @@ function rowFor(d) {
       const tag = document.createElement("span");
       tag.textContent = text;
       td.append(tag);
+      if (d.in_force === false) {
+        td.classList.add("draft");
+        td.title = "Not in force: proposed or under review";
+      }
     } else {
       td.textContent = text;
+    }
+    if (index === 0 && d.revision) {
+      const rev = document.createElement("sup");
+      rev.className = "rev";
+      rev.textContent = "R" + d.revision;
+      td.append(rev);
     }
     tr.append(td);
     if (index === 4) {
@@ -670,6 +710,7 @@ function hasFilters() {
   return Boolean(
     model || $("holder").value.trim() || state.classes.size
     || $("since").value || $("due_before").value || (model && $("exact").checked)
+    || $("q").value.trim()
   );
 }
 
@@ -689,6 +730,8 @@ function syncUrl() {
   if ($("since").value) p.set("since", $("since").value);
   if ($("due_before").value) p.set("due_before", $("due_before").value);
   if ($("exact").checked) p.set("exact", "1");
+  if ($("q").value.trim()) p.set("q", $("q").value.trim());
+  if ($("proposed").checked) p.set("proposed", "1");
   const query = p.toString();
   const fragment = state.open ? "#" + encodeURIComponent(state.open) : "";
   history.replaceState(null, "", (query ? "?" + query : location.pathname) + fragment);
@@ -749,6 +792,16 @@ async function openDirective(classNumber) {
     $("d-number").textContent = d.class_number;
     $("d-class").textContent = d.class;
     $("d-subject").textContent = d.subject;
+    const stateLine = $("d-state");
+    const notes = [];
+    if (d.in_force === false) notes.push("not in force");
+    if (d.revision) notes.push("revision " + d.revision + " of " + d.base_number);
+    if (d.superseded_by) notes.push("superseded by " + d.superseded_by);
+    stateLine.textContent = notes.join(" · ");
+    stateLine.hidden = !notes.length;
+    const summary = $("d-summary");
+    summary.textContent = d.summary || "";
+    summary.hidden = !d.summary;
     $("d-holder").textContent = d.holder;
     $("d-issued").textContent = d.issue_date || "—";
     $("d-effective").textContent = d.effective_date || "—";
@@ -845,6 +898,8 @@ $("model").addEventListener("input", () => {
   requery();
 });
 $("holder").addEventListener("input", requery);
+$("q").addEventListener("input", requery);
+$("proposed").addEventListener("change", requery);
 $("since").addEventListener("change", requery);
 $("due_before").addEventListener("change", requery);
 $("exact").addEventListener("change", requery);
@@ -858,6 +913,8 @@ $("classes").addEventListener("click", (event) => {
 });
 $("filters").addEventListener("reset", () => {
   state.classes.clear();
+  $("q").value = "";
+  $("proposed").checked = false;
   for (const button of document.querySelectorAll("#classes button")) button.setAttribute("aria-pressed", "false");
   setTimeout(() => { state.offset = 0; load(); }, 0);
 });
@@ -865,7 +922,7 @@ $("more-button").addEventListener("click", () => { state.offset += 50; load({ ap
 
 /* boot from the URL so a query is a shareable link */
 const initial = new URLSearchParams(location.search);
-for (const key of ["model", "holder", "since", "due_before"]) {
+for (const key of ["model", "holder", "q", "since", "due_before"]) {
   const value = initial.get(key);
   if (value) $(key).value = value;
 }
@@ -877,6 +934,7 @@ if (initial.get("class")) {
   }
 }
 if (initial.get("exact") && $("model").value.trim()) $("exact").checked = true;
+if (initial.get("proposed")) $("proposed").checked = true;
 syncExact();
 const urlTheme = initial.get("theme");
 if (urlTheme === "dark" || urlTheme === "light") {

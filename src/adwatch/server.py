@@ -138,15 +138,25 @@ def search(mirror: Mirror, params: dict[str, list[str]]) -> dict[str, Any]:
         due_before=_date(params, "due_before"),
         exact=_flag(params, "exact"),
     )
-    rows = select(mirror.directives(), query)
+    rows = mirror.directives()
+    text = _string(params, "text") or _string(params, "q")
+    if text:
+        keys = mirror.store().full_text_ids(text)
+        rows = [directive for directive in rows if directive.key in keys]
+    rows = select(rows, query)
+    if not _flag(params, "proposed"):
+        rows = [directive for directive in rows if directive.in_force]
     limit = _integer(params, "limit", DEFAULT_LIMIT, MAX_LIMIT)
     offset = _integer(params, "offset", 0, len(rows))
     shown = rows[offset : offset + limit]
+    described = query.describe()
+    if text:
+        described = f"text {text!r}" + ("" if described == "everything" else ", " + described)
     return {
         "total": len(rows),
         "offset": offset,
         "limit": limit,
-        "summary": query.describe(),
+        "summary": described,
         "results": [directive_dict(directive, query.model) for directive in shown],
     }
 
@@ -192,7 +202,7 @@ def make_handler(mirror: Mirror) -> type[BaseHTTPRequestHandler]:
                 self._json(400, {"error": str(exc)})
 
         def _directive(self, class_number: str, params: dict[str, list[str]]) -> None:
-            directive = mirror.store().get(class_number)
+            directive, _substituted = mirror.store().resolve(class_number)
             if directive is None:
                 self._json(404, {"error": f"no directive {class_number} in the mirror"})
                 return

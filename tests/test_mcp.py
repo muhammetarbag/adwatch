@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from adwatch.models import Directive
@@ -179,3 +180,67 @@ def test_missing_jsonrpc_field_is_rejected(tmp_path: Path, directives: list[Dire
 
     replies = serve(db, [{"id": 5, "method": "ping"}])
     assert replies[0]["error"]["code"] == -32600
+
+
+def test_check_can_search_the_text(tmp_path: Path, directives: list[Directive]) -> None:
+    db = tmp_path / "mirror.db"
+    seed(db, directives)
+
+    replies = serve(
+        db,
+        [
+            handshake(1),
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "check", "arguments": {"text": "landing gear"}},
+            },
+        ],
+    )
+    payload = json.loads(replies[1]["result"]["content"][0]["text"])
+    assert [row["class_number"] for row in payload] == ["BR-2026-10-01"]
+
+
+def test_check_hides_proposed_by_default(tmp_path: Path, directives: list[Directive]) -> None:
+    db = tmp_path / "mirror.db"
+    seed(
+        db,
+        [
+            *directives,
+            Directive(
+                class_number="26-130",
+                ad_class="PAD",
+                subject="Fuel pump - inspection",
+                holder="AIRBUS",
+                models=("A330",),
+                issue_date=date(2026, 10, 26),
+            ),
+        ],
+    )
+
+    replies = serve(
+        db,
+        [
+            handshake(1),
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "check", "arguments": {"model": "A330"}},
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "check",
+                    "arguments": {"model": "A330", "proposed": True},
+                },
+            },
+        ],
+    )
+    plain = json.loads(replies[1]["result"]["content"][0]["text"])
+    asked = json.loads(replies[2]["result"]["content"][0]["text"])
+    assert "26-130" not in [row["class_number"] for row in plain]
+    assert "26-130" in [row["class_number"] for row in asked]

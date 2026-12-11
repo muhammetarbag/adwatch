@@ -14,11 +14,12 @@ import urllib.parse
 import urllib.request
 from datetime import date
 
+from . import __version__
 from .models import Directive
 from .sources import SourceError
 
 FAA_API_URL = "https://www.federalregister.gov/api/v1/documents.json"
-USER_AGENT = "adwatch/0.2.0"
+USER_AGENT = f"adwatch/{__version__}"
 
 _MAX_PER_PAGE = 100
 _MAX_SUBJECT = 200
@@ -187,6 +188,8 @@ def parse_faa(payload: object) -> list[Directive]:
                 subject=_clip(_first_sentence(abstract or title)),
                 holder=_holder_of(title),
                 models=_models_of(abstract),
+                summary=abstract,
+                subject_kind="abstract",
                 issue_date=_parse_date(row.get("publication_date")),
                 effective_date=_parse_date(row.get("effective_on")),
                 documents=(html_url,) if html_url else (),

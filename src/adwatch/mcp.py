@@ -159,10 +159,17 @@ def _tool_check(arguments: dict[str, Any]) -> list[dict[str, Any]]:
         due_before=_optional_date(arguments, "due_before"),
         exact=_optional_flag(arguments, "exact"),
     )
-    directives = _store().all_directives()
+    store = _store()
+    directives = store.all_directives()
     if not directives:
         raise ToolFailure("mirror is empty: run 'adwatch update' first")
+    text = _optional_str(arguments, "text")
+    if text:
+        keys = store.full_text_ids(text)
+        directives = [directive for directive in directives if directive.key in keys]
     hits = select(directives, query)
+    if not _optional_flag(arguments, "proposed"):
+        hits = [directive for directive in hits if directive.in_force]
     shown = hits if limit == 0 else hits[:limit]
     return [directive_dict(directive, model) for directive in shown]
 
@@ -171,7 +178,7 @@ def _tool_show(arguments: dict[str, Any]) -> dict[str, Any]:
     class_number = _optional_str(arguments, "class_number")
     if class_number is None:
         raise InvalidParams("class_number is required")
-    directive = _store().get(class_number)
+    directive, _substituted = _store().resolve(class_number)
     if directive is None:
         raise ToolFailure(f"no directive {class_number} in the mirror")
     return directive_dict(directive)
@@ -242,6 +249,21 @@ _CHECK_INPUT: dict[str, Any] = {
             "type": "boolean",
             "default": False,
             "description": ("only directives published for the exact type, not a covering family"),
+        },
+        "text": {
+            "type": "string",
+            "description": (
+                "words that must appear in the subject, summary, holder or "
+                "designations; searches the full text index"
+            ),
+        },
+        "proposed": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "also return proposed (PAD) and under-review (ADR) publications, "
+                "which are not in force"
+            ),
         },
         "limit": {
             "type": "integer",
