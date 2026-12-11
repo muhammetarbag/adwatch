@@ -130,7 +130,9 @@ and `AIRBUS HELICOPTERS`), so pair it with `--model` to narrow down.
 ## MCP
 
 `adwatch mcp` speaks newline-delimited JSON-RPC 2.0 over stdin/stdout and exposes
-`check`, `show` and `stats`. Protocol frames go to stdout, diagnostics to stderr.
+`check`, `show` and `stats`. `check` takes the same filters as the CLI — `model`,
+`holder`, `class`, `since`, `due_before`, `exact`, `limit`. Protocol frames go to
+stdout, diagnostics to stderr.
 
 ```json
 {"mcpServers": {"adwatch": {"command": "adwatch", "args": ["mcp"]}}}

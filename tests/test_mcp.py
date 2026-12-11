@@ -85,6 +85,40 @@ def test_tools_call_check(tmp_path: Path, directives: list[Directive]) -> None:
     assert payload[0]["class_number"] == "2026-0200"
 
 
+def test_check_honours_due_before(tmp_path: Path, directives: list[Directive]) -> None:
+    db = tmp_path / "mirror.db"
+    seed(db, directives)
+
+    replies = serve(
+        db,
+        [
+            handshake(1),
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {
+                    "name": "check",
+                    "arguments": {"model": "A330", "due_before": "2026-11-04"},
+                },
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "check",
+                    "arguments": {"model": "TRENT 1000", "due_before": "2026-11-04"},
+                },
+            },
+        ],
+    )
+    on_the_day = json.loads(replies[1]["result"]["content"][0]["text"])
+    too_late = json.loads(replies[2]["result"]["content"][0]["text"])
+    assert [row["class_number"] for row in on_the_day] == ["2026-0200"]
+    assert too_late == []
+
+
 def test_tools_call_show(tmp_path: Path, directives: list[Directive]) -> None:
     db = tmp_path / "mirror.db"
     seed(db, directives)

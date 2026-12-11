@@ -170,6 +170,7 @@ def _tool_check(arguments: dict[str, Any]) -> list[dict[str, Any]]:
         model=model,
         classes=_classes(arguments),
         since=_optional_date(arguments, "since"),
+        due_before=_optional_date(arguments, "due_before"),
         exact=_optional_flag(arguments, "exact"),
     )
     directives = _store().all_directives()
@@ -245,6 +246,11 @@ _CHECK_INPUT: dict[str, Any] = {
             "type": "string",
             "format": "date",
             "description": "only directives issued on or after this date (YYYY-MM-DD)",
+        },
+        "due_before": {
+            "type": "string",
+            "format": "date",
+            "description": "only directives effective on or before this date (YYYY-MM-DD)",
         },
         "exact": {
             "type": "boolean",
