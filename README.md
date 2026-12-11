@@ -79,17 +79,20 @@ authority's own register before concluding anything.
 
 ## Install
 
-Not on PyPI yet, so install a pinned release rather than the moving `main`:
-
-```bash
-uv tool install https://github.com/muhammetarbag/adwatch/releases/download/0.3.1/adwatch-0.3.1-py3-none-any.whl
-```
-
-Any release page carries the same wheel; `pipx install <url>` works too. To track
-a tag instead of a built artifact:
+Not on PyPI yet. Install a pinned tag rather than the moving `main`:
 
 ```bash
 uv tool install git+https://github.com/muhammetarbag/adwatch@0.3.1
+```
+
+The repository is private, so the release assets are not publicly fetchable:
+`uv tool install <release URL>` gets a 404, because the download needs
+credentials `uv` does not forward. Fetch the pinned wheel yourself and install
+the file instead:
+
+```bash
+gh release download 0.3.1 -R muhammetarbag/adwatch -p '*.whl' -D /tmp/adwatch
+uv tool install /tmp/adwatch/adwatch-0.3.1-py3-none-any.whl
 ```
 
 Python 3.11 or newer. No runtime dependencies.
